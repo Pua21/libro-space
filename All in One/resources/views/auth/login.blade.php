@@ -641,9 +641,7 @@
 
                 if (response.ok && data.success) {
                     showToast(data.message || 'Login berhasil! Mengalihkan...', 'success');
-                    setTimeout(() => {
-                        window.location.href = data.redirect_url || "{{ route('dashboard') }}";
-                    }, 700);
+                    window.location.href = data.redirect_url || "{{ route('dashboard') }}";
                 } else {
                     btn.disabled = false;
                     icon.className = 'bi bi-box-arrow-in-right text-base';
@@ -722,9 +720,7 @@
 
                 if (response.ok && data.success) {
                     showToast(data.message || 'Pendaftaran berhasil! Mengalihkan...', 'success');
-                    setTimeout(() => {
-                        window.location.href = data.redirect_url || (role === 'petugas' ? "{{ route('petugas.portal') }}" : "{{ route('anggota.portal') }}");
-                    }, 800);
+                    window.location.href = data.redirect_url || (role === 'petugas' ? "{{ route('petugas.portal') }}" : "{{ route('anggota.portal') }}");
                 } else {
                     btn.disabled = false;
                     icon.className = 'bi bi-person-check-fill text-base';

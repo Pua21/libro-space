@@ -444,32 +444,34 @@
 
         <form onsubmit="handleSubmitReturnProcess(event)" class="space-y-4 text-xs">
             <div>
-                <label class="block font-semibold text-[#1e293b] mb-1.5">Nama Peminjam</label>
-                <input type="text" id="newRetMember" placeholder="Contoh: Maya Indriani" required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+                <label class="block font-semibold text-[#1e293b] mb-1.5">Transaksi Peminjaman Aktif</label>
+                <select id="newRetLoanId" onchange="syncLoanLateDays()" required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+                    @forelse($activeLoans as $loan)
+                        <option value="{{ $loan['id'] }}" data-late="{{ $loan['hari_terlambat'] }}">
+                            {{ $loan['kode'] }} — {{ $loan['anggota'] }} ({{ $loan['judul'] }})
+                        </option>
+                    @empty
+                        <option value="">Tidak ada peminjaman aktif</option>
+                    @endforelse
+                </select>
             </div>
             <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block font-semibold text-[#1e293b] mb-1.5">Judul Buku</label>
-                    <input type="text" id="newRetBook" placeholder="Judul buku..." required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
-                </div>
                 <div>
                     <label class="block font-semibold text-[#1e293b] mb-1.5">Kondisi Fisik Buku</label>
                     <select id="newRetCondition" onchange="autoCalculateFineInModal()" class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none">
-                        <option value="Baik">Baik (Tidak Rusak)</option>
-                        <option value="Rusak">Rusak (+Rp 50.000)</option>
-                        <option value="Hilang">Hilang (+Rp 100.000)</option>
+                        <option value="baik">Baik (Tidak Rusak)</option>
+                        <option value="rusak_ringan">Rusak Ringan (+Rp 50.000)</option>
+                        <option value="hilang">Hilang (+Rp 100.000)</option>
                     </select>
                 </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block font-semibold text-[#1e293b] mb-1.5">Keterlambatan (Hari)</label>
-                    <input type="number" id="newRetLateDays" value="0" min="0" oninput="autoCalculateFineInModal()" class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none">
+                    <input type="number" id="newRetLateDays" value="{{ $activeLoans[0]['hari_terlambat'] ?? 0 }}" min="0" readonly class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none">
                 </div>
-                <div>
-                    <label class="block font-semibold text-[#1e293b] mb-1.5">Total Denda Dihitung</label>
-                    <input type="text" id="newRetTotalFine" value="Rp 0" readonly class="w-full bg-[#eff1fe] border border-indigo-100 font-bold text-[#554fed] rounded-xl px-3.5 py-2.5 focus:outline-none">
-                </div>
+            </div>
+            <div>
+                <label class="block font-semibold text-[#1e293b] mb-1.5">Total Denda Dihitung</label>
+                <input type="text" id="newRetTotalFine" value="Rp {{ number_format(($activeLoans[0]['hari_terlambat'] ?? 0) * 1000, 0, ',', '.') }}" readonly class="w-full bg-[#eff1fe] border border-indigo-100 font-bold text-[#554fed] rounded-xl px-3.5 py-2.5 focus:outline-none">
             </div>
 
             <div class="pt-4 flex items-center justify-end gap-3 border-t border-gray-100 mt-6">
@@ -671,122 +673,70 @@
         }
     }
 
-    function handleConfirmFinePayment() {
-        if (!activePaymentRow) return;
+    async function handleConfirmFinePayment() {
+        const kode = document.getElementById('payTargetKode').textContent.trim();
+        if (!kode || kode === '-') return;
 
-        const kode = activePaymentRow.getAttribute('data-kode');
-        const anggota = activePaymentRow.getAttribute('data-anggota');
-        const buku = activePaymentRow.getAttribute('data-buku');
-        const nominal = activePaymentRow.getAttribute('data-nominal');
-
+        let received = currentFineAmount;
         if (currentPaymentMethod === 'cash') {
-            const received = parseInt(document.getElementById('inputUangDiterima').value) || 0;
+            received = parseInt(document.getElementById('inputUangDiterima').value, 10) || 0;
             if (received < currentFineAmount) {
                 showToast('Nominal uang diterima kurang dari total denda!', 'error');
                 return;
             }
         }
 
-        // Update active row
-        activePaymentRow.setAttribute('data-status', 'Lunas');
-        const statusCell = activePaymentRow.querySelector('.row-status-cell');
-        statusCell.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#10b981] bg-[#ecfdf5] border border-[#d1fae5]"><span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span> Lunas</span>`;
+        try {
+            const res = await window.apiRequest('/pengembalian-denda/bayar', 'POST', {
+                kode_pengembalian: kode,
+                uang_diterima: received,
+                metode_bayar: currentPaymentMethod === 'qris' ? 'qris_dinamis' : 'tunai'
+            });
+            showToast(res.message || `Pembayaran denda ${kode} berhasil dikonfirmasi!`);
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
 
-        const actionCell = activePaymentRow.querySelector('.row-action-cell');
-        actionCell.innerHTML = `
-            <div class="flex items-center justify-center gap-1.5">
-                <button onclick="openReceiptModal('${kode}', '${anggota}', '${buku}', '${nominal}', 'Hari Ini')" class="border border-gray-200 hover:bg-gray-50 text-[#1e293b] text-[11px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors">
-                    <i class="bi bi-receipt text-[10px]"></i> Kuitansi
-                </button>
-                <button onclick="openReturnDetail('${kode}', '${anggota}', '${buku}', 'Tepat Waktu', 'Baik', '${nominal}', 'Lunas')" class="w-7 h-7 rounded-lg text-gray-400 hover:text-[#554fed] hover:bg-gray-100 flex items-center justify-center transition-colors">
-                    <i class="bi bi-eye text-xs"></i>
-                </button>
-            </div>
-        `;
-
-        showToast(`Pembayaran denda ${kode} untuk ${anggota} berhasil dikonfirmasi!`);
+    function syncLoanLateDays() {
+        const select = document.getElementById('newRetLoanId');
+        const opt = select.options[select.selectedIndex];
+        const late = parseInt(opt?.getAttribute('data-late') || '0', 10);
+        document.getElementById('newRetLateDays').value = late;
+        autoCalculateFineInModal();
     }
 
     function autoCalculateFineInModal() {
         const days = parseInt(document.getElementById('newRetLateDays').value) || 0;
         const condition = document.getElementById('newRetCondition').value;
         let fine = days * 1000;
-        if (condition === 'Rusak') fine += 50000;
-        if (condition === 'Hilang') fine += 100000;
+        if (condition === 'rusak_ringan') fine += 50000;
+        if (condition === 'hilang') fine += 100000;
 
         document.getElementById('newRetTotalFine').value = `Rp ${fine.toLocaleString('id-ID')}`;
     }
 
-    function handleSubmitReturnProcess(e) {
+    async function handleSubmitReturnProcess(e) {
         e.preventDefault();
-        const member = document.getElementById('newRetMember').value;
-        const book = document.getElementById('newRetBook').value;
-        const cond = document.getElementById('newRetCondition').value;
-        const days = document.getElementById('newRetLateDays').value;
-        const fineStr = document.getElementById('newRetTotalFine').value;
-        const kode = 'PG-' + String(Math.floor(Math.random() * 900) + 100);
-        const isLate = parseInt(days) > 0;
-        const isZero = fineStr === 'Rp 0';
+        const peminjaman_id = document.getElementById('newRetLoanId').value;
+        const kondisi_buku = document.getElementById('newRetCondition').value;
+        if (!peminjaman_id) {
+            showToast('Tidak ada transaksi peminjaman aktif yang dipilih.', 'error');
+            return;
+        }
 
-        const tbody = document.querySelector('#pengembalianTable tbody');
-        const tr = document.createElement('tr');
-        tr.className = 'pengembalian-row hover:bg-slate-50/70 transition-colors animate-in fade-in';
-        tr.setAttribute('data-kode', kode);
-        tr.setAttribute('data-anggota', member);
-        tr.setAttribute('data-no-anggota', 'AGT-0099');
-        tr.setAttribute('data-buku', book);
-        tr.setAttribute('data-tgl', 'Hari Ini');
-        tr.setAttribute('data-telat', isLate ? `${days} hari terlambat` : 'Tepat Waktu');
-        tr.setAttribute('data-kondisi', cond);
-        tr.setAttribute('data-nominal', fineStr);
-        tr.setAttribute('data-status', isZero ? 'Lunas' : 'Belum Bayar');
-
-        tr.innerHTML = `
-            <td class="py-4 pl-2 font-bold text-[#554fed] row-kode">${kode}</td>
-            <td class="py-4">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-full bg-[#554fed] text-white flex items-center justify-center font-bold text-[10px]">
-                        ${member.charAt(0)}
-                    </div>
-                    <div>
-                        <p class="font-bold text-[#1e293b] leading-tight row-anggota">${member}</p>
-                        <p class="text-[10px] text-[#64748b] font-mono">AGT-0099</p>
-                    </div>
-                </div>
-            </td>
-            <td class="py-4">
-                <span class="font-medium text-[#1e293b] truncate max-w-[120px] row-buku">${book}</span>
-            </td>
-            <td class="py-4 text-[#64748b]">Hari Ini</td>
-            <td class="py-4">
-                <span class="${isLate ? 'text-[#ef4444]' : 'text-[#0d9488]'} font-medium row-telat">${isLate ? `${days} hari terlambat` : 'Tepat Waktu'}</span>
-            </td>
-            <td class="py-4">
-                <span class="inline-flex items-center gap-1 text-[11px] font-semibold ${cond === 'Baik' ? 'text-[#10b981]' : (cond === 'Rusak' ? 'text-[#f59e0b]' : 'text-[#ef4444]')}">
-                    <span class="w-1.5 h-1.5 rounded-full ${cond === 'Baik' ? 'bg-[#10b981]' : (cond === 'Rusak' ? 'bg-[#f59e0b]' : 'bg-[#ef4444]')}"></span> ${cond}
-                </span>
-            </td>
-            <td class="py-4">
-                <p class="font-bold text-[#1e293b] row-nominal">${fineStr}</p>
-            </td>
-            <td class="py-4 text-center row-status-cell">
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${isZero ? 'text-[#10b981] bg-[#ecfdf5] border-[#d1fae5]' : 'text-[#ef4444] bg-[#fef2f2] border-[#fee2e2]'} border">
-                    <span class="w-1.5 h-1.5 rounded-full ${isZero ? 'bg-[#10b981]' : 'bg-[#ef4444]'}"></span> ${isZero ? 'Lunas' : 'Belum Bayar'}
-                </span>
-            </td>
-            <td class="py-4 text-center row-action-cell">
-                <div class="flex items-center justify-center gap-1.5">
-                    ${!isZero ? `<button onclick="selectRowForPayment(this)" class="btn-lunasi bg-[#554fed] hover:bg-[#4338ca] text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1"><i class="bi bi-wallet2 text-[10px]"></i> Lunasi</button>` : ''}
-                    <button onclick="openReturnDetail('${kode}', '${member}', '${book}', '${days} hari', '${cond}', '${fineStr}', '${isZero ? 'Lunas' : 'Belum Bayar'}')" class="w-7 h-7 rounded-lg text-gray-400 hover:text-[#554fed] hover:bg-gray-100 flex items-center justify-center">
-                        <i class="bi bi-eye text-xs"></i>
-                    </button>
-                </div>
-            </td>
-        `;
-
-        tbody.insertBefore(tr, tbody.firstChild);
-        document.getElementById('returnProcessModal').classList.add('hidden');
-        showToast(`Pengembalian ${kode} berhasil dicatat!`);
+        try {
+            const res = await window.apiRequest('/pengembalian-denda', 'POST', {
+                peminjaman_id,
+                kondisi_buku
+            });
+            document.getElementById('returnProcessModal').classList.add('hidden');
+            showToast(res.message || 'Pengembalian berhasil dicatat!');
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 
     function openReceiptModal(kode, member, book, nominal, date) {

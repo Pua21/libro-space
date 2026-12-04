@@ -426,6 +426,14 @@ const actions = {
             D.notify(data,D.memberId,'Peminjaman diperpanjang',D.book(data,loan.bookId).title + ' jatuh tempo ' + formatDate(loan.dueOn) + '.','success','sync');
             return loan.dueOn;
         });
+        if (window.__LIBRO_DB_STATE__) {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            fetch('/anggota/api/extend', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ loanId: id }),
+            }).catch((e) => console.warn(e));
+        }
         complete('Pinjaman diperpanjang hingga ' + formatDate(date) + '.');
     },
     'confirm-reserve': (id) => {
@@ -564,6 +572,14 @@ document.addEventListener('submit', (event) => {
                 if (data.members.some((member) => member.id !== D.memberId && member.email.toLowerCase() === values.email.toLowerCase())) throw new Error('Email sudah digunakan oleh anggota lain.');
                 Object.assign(D.person(data,D.memberId),values);
             });
+            if (window.__LIBRO_DB_STATE__) {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                fetch('/anggota/api/profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify({ name: values.name, email: values.email, phone: values.phone, address: values.address || '' }),
+                }).catch((e) => console.warn(e));
+            }
             complete('Profil berhasil diperbarui.');
         }
     } catch (error) { showToast(error.message,true); }

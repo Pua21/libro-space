@@ -124,7 +124,7 @@
                     @endphp
 
                     @foreach ($list as $item)
-                    <tr class="master-row hover:bg-slate-50/60 transition-colors" data-name="{{ $item['nama'] }}">
+                    <tr class="master-row hover:bg-slate-50/60 transition-colors" data-id="{{ $item['id'] }}" data-name="{{ $item['nama'] }}">
                         <!-- No -->
                         <td class="py-4 px-3 text-[#64748b] font-medium item-no-cell">
                             {{ $item['no'] }}
@@ -279,66 +279,44 @@
         showToast(`Memuat data "${name}" ke formulir editor.`);
     }
 
-    function deleteMasterRow(btn) {
+    async function deleteMasterRow(btn) {
         const row = btn.closest('tr');
+        const id = row.getAttribute('data-id');
         const name = row.querySelector('.item-name-text').textContent.trim();
-        if (confirm(`Apakah Anda yakin ingin menghapus data master "${name}"?`)) {
-            row.style.opacity = '0';
-            setTimeout(() => {
-                row.remove();
-                showToast(`Data "${name}" berhasil dihapus!`, 'warning');
-            }, 200);
+        if (!confirm(`Apakah Anda yakin ingin menghapus data master "${name}"?`)) return;
+
+        try {
+            const res = await window.apiRequest(`/data-master/${id}?type=${currentTab}`, 'DELETE');
+            showToast(res.message || `Data "${name}" berhasil dihapus!`, 'warning');
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
         }
     }
 
-    function handleMasterFormSubmit(e) {
+    async function handleMasterFormSubmit(e) {
         e.preventDefault();
         const name = document.getElementById('inputMasterName').value.trim();
         if (!name) return;
 
-        if (activeEditingMasterRow) {
-            // Update existing
-            activeEditingMasterRow.querySelector('.item-name-text').textContent = name;
-            activeEditingMasterRow.setAttribute('data-name', name);
-            showToast(`Data ${currentTab} "${name}" berhasil diperbarui!`);
-            resetMasterForm();
-        } else {
-            // Add new
-            const tbody = document.querySelector('#masterDataTable tbody');
-            const rowCount = tbody.querySelectorAll('tr').length + 1;
-            const noStr = rowCount < 10 ? '0' + rowCount : rowCount;
-
-            const tr = document.createElement('tr');
-            tr.className = 'master-row hover:bg-slate-50/60 transition-colors animate-in fade-in';
-            tr.setAttribute('data-name', name);
-            tr.innerHTML = `
-                <td class="py-4 px-3 text-[#64748b] font-medium item-no-cell">${noStr}</td>
-                <td class="py-4 px-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-2 h-2 rounded-full bg-[#554fed]"></span>
-                        <span class="font-bold text-[#1e293b] item-name-text">${name}</span>
-                    </div>
-                </td>
-                <td class="py-4 px-3">
-                    <div class="inline-flex items-center gap-2 text-[#554fed] font-semibold bg-indigo-50/60 px-3 py-1 rounded-full">
-                        <i class="bi bi-book"></i>
-                        <span>0 Buku</span>
-                    </div>
-                </td>
-                <td class="py-4 px-3 text-center">
-                    <div class="inline-flex items-center gap-2">
-                        <button onclick="editMasterRow(this)" title="Edit" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors">
-                            <i class="bi bi-pencil text-xs"></i>
-                        </button>
-                        <button onclick="deleteMasterRow(this)" title="Hapus" class="w-8 h-8 rounded-full bg-red-50 text-[#ef4444] hover:bg-red-100 flex items-center justify-center transition-colors">
-                            <i class="bi bi-trash text-xs"></i>
-                        </button>
-                    </div>
-                </td>
-            `;
-            tbody.appendChild(tr);
-            showToast(`${currentTab.charAt(0).toUpperCase() + currentTab.slice(1)} "${name}" berhasil ditambahkan!`);
-            resetMasterForm();
+        try {
+            if (activeEditingMasterRow) {
+                const id = activeEditingMasterRow.getAttribute('data-id');
+                const res = await window.apiRequest(`/data-master/${id}`, 'PUT', {
+                    type: currentTab,
+                    nama: name
+                });
+                showToast(res.message || `Data ${currentTab} "${name}" berhasil diperbarui!`);
+            } else {
+                const res = await window.apiRequest('/data-master', 'POST', {
+                    type: currentTab,
+                    nama: name
+                });
+                showToast(res.message || `${currentTab} "${name}" berhasil ditambahkan!`);
+            }
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
         }
     }
 

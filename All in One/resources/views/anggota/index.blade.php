@@ -485,69 +485,24 @@
         showToast('Data anggota berhasil diekspor ke format CSV!');
     }
 
-    function handleAddNewAnggota(e) {
+    async function handleAddNewAnggota(e) {
         e.preventDefault();
         const nama = document.getElementById('addAnggotaNama').value;
-        const id = document.getElementById('addAnggotaId').value;
+        const no_anggota = document.getElementById('addAnggotaId').value;
         const jurusan = document.getElementById('addAnggotaJurusan').value;
         const email = document.getElementById('addAnggotaEmail').value;
         const kontak = document.getElementById('addAnggotaKontak').value;
-        const avatar = "{{ asset('images/avatar-nabila.png') }}";
 
-        const tbody = document.querySelector('#anggotaTable tbody');
-        const tr = document.createElement('tr');
-        tr.className = 'anggota-row hover:bg-slate-50/80 cursor-pointer transition-colors animate-in fade-in';
-        tr.setAttribute('onclick', 'selectAnggotaForPreview(this)');
-        tr.setAttribute('data-id', id);
-        tr.setAttribute('data-nama', nama);
-        tr.setAttribute('data-jurusan', jurusan);
-        tr.setAttribute('data-email', email);
-        tr.setAttribute('data-kontak', kontak);
-        tr.setAttribute('data-status', 'Aktif');
-        tr.setAttribute('data-avatar', avatar);
-        tr.setAttribute('data-pinjam', '0');
-        tr.setAttribute('data-denda', 'Tidak Ada (Lunas)');
-        tr.setAttribute('data-registrasi', 'Hari Ini');
-        tr.setAttribute('data-berlaku', '31 Des 2026');
-
-        const initials = nama.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'U';
-        const palette = [
-            'bg-indigo-100 text-indigo-600 border-indigo-200',
-            'bg-emerald-100 text-emerald-700 border-emerald-200',
-            'bg-sky-100 text-sky-600 border-sky-200',
-            'bg-purple-100 text-purple-600 border-purple-200',
-            'bg-rose-100 text-rose-600 border-rose-200',
-            'bg-amber-100 text-amber-800 border-amber-200'
-        ];
-        let hash = 0;
-        for (let i = 0; i < nama.length; i++) hash = nama.charCodeAt(i) + ((hash << 5) - hash);
-        const colorClass = palette[Math.abs(hash) % palette.length];
-
-        tr.innerHTML = `
-            <td class="py-4 pl-2 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full ${colorClass} border font-bold text-xs flex items-center justify-center shrink-0">
-                    ${initials}
-                </div>
-                <div>
-                    <p class="font-bold text-[#1e293b] text-xs leading-snug anggota-nama-text">${nama}</p>
-                    <p class="text-[11px] text-[#64748b] font-normal">${email}</p>
-                </div>
-            </td>
-            <td class="py-4 font-bold text-[#1e293b] anggota-id-text">${id}</td>
-            <td class="py-4 text-[#475569] font-medium anggota-jurusan-text">${jurusan}</td>
-            <td class="py-4 text-[#64748b]">${kontak}</td>
-            <td class="py-4 text-center anggota-status-cell">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#10b981] bg-[#ecfdf5] border border-[#d1fae5]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
-                    Aktif
-                </span>
-            </td>
-        `;
-
-        tbody.insertBefore(tr, tbody.firstChild);
-        document.getElementById('addAnggotaModal').classList.add('hidden');
-        showToast(`Anggota "${nama}" (${id}) berhasil didaftarkan!`);
-        selectAnggotaForPreview(tr);
+        try {
+            const res = await window.apiRequest('/data-anggota', 'POST', {
+                nama, no_anggota, jurusan, email, kontak
+            });
+            document.getElementById('addAnggotaModal').classList.add('hidden');
+            showToast(res.message || `Anggota "${nama}" berhasil didaftarkan!`);
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 </script>
 @endpush

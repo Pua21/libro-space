@@ -369,7 +369,19 @@ function fineReceipt(fine) {
         <div class="dialog-actions">${btn('Cetak bukti','print-dialog','','primary','print')}</div>`);
 }
 
+const syncStaffBackend = (url, body) => {
+    if (!window.__LIBRO_DB_STATE__) return;
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+        body: JSON.stringify(body),
+    }).catch((err) => console.warn('Sync warning:', err));
+};
+
 function saveBorrowing() {
+    const memberSnapshot = draft.member;
+    const booksSnapshot = [...draft.books];
     const [id, ...others] = D.update((data) => {
         const reasons = blockers(data, draft.member, draft.books);
         if (reasons.length) throw new Error(reasons.join(' '));
@@ -387,6 +399,7 @@ function saveBorrowing() {
     });
     draft.member = '';
     draft.books = [];
+    syncStaffBackend('/petugas/api/loan', { memberId: memberSnapshot, bookIds: booksSnapshot });
     render();
     showToast('Tersimpan: ' + [id,...others].join(', ') + '.');
     if (others.length) {
@@ -430,6 +443,7 @@ function handleForm(form) {
                 if (id) Object.assign(D.book(data,id), updates);
                 else data.books.push({ id: D.nextId(data,'BK'), ...updates, cover: null, popularity: 0, description: '' });
             });
+            syncStaffBackend('/petugas/api/book', { id: id || null, ...values });
             break;
         case 'save-member':
             D.update((data) => {
@@ -440,6 +454,7 @@ function handleForm(form) {
                 if (id) Object.assign(D.person(data,id), values);
                 else data.members.push({ id: D.nextId(data,'AGT'), ...values, registeredOn: data.today });
             });
+            syncStaffBackend('/petugas/api/member', { id: id || null, ...values });
             break;
         case 'save-return':
             D.update((data) => {
@@ -463,6 +478,7 @@ function handleForm(form) {
                 if (total) data.fines.push({ id: D.nextId(data,'DN'), memberId: loan.memberId, loanId: loan.id, total, late, conditionFee, recordedOn: data.today, paidOn: null, method: null, tender: null });
                 D.notify(data,loan.memberId,'Pengembalian tercatat',item.title + ' sudah dikembalikan.' + (total ? ' Tagihan denda ' + money(total) + '.' : ''),'success','move_to_inbox');
             });
+            syncStaffBackend('/petugas/api/return', { loanId: id, condition: values.condition, notes: values.notes || '' });
             dialog.close();
             render();
             showToast('Pengembalian tercatat.');
@@ -477,6 +493,7 @@ function handleForm(form) {
                 Object.assign(fine, { paidOn: data.today, tender, method: values.method });
                 D.notify(data,fine.memberId,'Denda lunas','Pembayaran ' + fine.id + ' sebesar ' + money(fine.total) + ' sudah dicatat.','success','receipt_long');
             });
+            syncStaffBackend('/petugas/api/fine', { fineId: id, method: values.method, tender: Number(values.tender) });
             dialog.close();
             render();
             showToast('Pembayaran tercatat.');
@@ -488,6 +505,7 @@ function handleForm(form) {
                 handleStaffAvatarChange({ target: staffFileInput });
             }
             D.update((data) => { Object.assign(data.staff, values); });
+            syncStaffBackend('/petugas/api/staff', { email: values.email, phone: values.phone });
             break;
         default:
             return;

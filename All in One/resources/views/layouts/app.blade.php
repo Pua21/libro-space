@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin Perpustakaan') - Sistem Informasi Manajemen</title>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -311,15 +312,42 @@
                 <button onclick="document.getElementById('logoutModal').classList.add('hidden')" class="px-5 py-2.5 rounded-full border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-all">
                     Batal
                 </button>
-                <a href="{{ route('login') }}" onclick="document.getElementById('logoutModal').classList.add('hidden');" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-6 py-2.5 rounded-full shadow-md shadow-rose-500/20 transition-all inline-flex items-center justify-center">
-                    Ya, Keluar
-                </a>
+                <form method="POST" action="{{ route('logout') }}" class="inline">
+                    @csrf
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-6 py-2.5 rounded-full shadow-md shadow-rose-500/20 transition-all inline-flex items-center justify-center cursor-pointer">
+                        Ya, Keluar
+                    </button>
+                </form>
             </div>
         </div>
     </div>
 
     <!-- GLOBAL JS LOGIC -->
     <script>
+        window.apiRequest = async function(url, method = 'POST', payload = null) {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const options = {
+                method,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+            };
+            if (payload instanceof FormData) {
+                options.body = payload;
+            } else if (payload !== null) {
+                options.headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(payload);
+            }
+            const res = await fetch(url, options);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const msg = data.errors ? Object.values(data.errors).flat().join(' ') : (data.message || 'Terjadi kesalahan pada server.');
+                throw new Error(msg);
+            }
+            return data;
+        };
+
         // Toast notification system
         window.showToast = function(message, type = 'success') {
             const container = document.getElementById('toastContainer');

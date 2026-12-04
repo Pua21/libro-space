@@ -373,7 +373,7 @@ function resetToDefaults() {
 }
 
 // Save Settings
-function saveSettings() {
+async function saveSettings() {
     const btn = document.getElementById('btnSaveSettings');
     const txt = document.getElementById('saveSettingsText');
     const icon = document.getElementById('saveSettingsIcon');
@@ -382,27 +382,34 @@ function saveSettings() {
     txt.innerText = 'Menyimpan...';
     icon.className = 'bi bi-arrow-repeat animate-spin';
 
-    setTimeout(() => {
+    const parseMoney = (val) => parseInt(String(val || '0').replace(/\D/g, ''), 10) || 0;
+
+    try {
+        const res = await window.apiRequest('/pengaturan', 'POST', {
+            lama_pinjam: parseInt(document.getElementById('lamaPinjamVal').innerText, 10) || 7,
+            max_buku: parseInt(document.getElementById('maxBukuVal').innerText, 10) || 3,
+            max_perpanjangan: parseInt(document.getElementById('maxPerpanjanganVal').innerText, 10) || 2,
+            grace_period: parseInt(document.getElementById('gracePeriodVal').innerText, 10) || 1,
+            allow_pinjam_denda: document.getElementById('checkTunggakan').checked,
+            denda_harian: parseMoney(document.getElementById('inputDendaHarian').value),
+            denda_rusak_ringan: parseMoney(document.getElementById('inputDendaRusak').value),
+            denda_hilang: document.getElementById('checkHargaAsli').checked ? 100000 : parseMoney(document.getElementById('inputDendaHilang').value),
+            notifikasi_wa: document.getElementById('checkNotif').checked,
+        });
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+        document.getElementById('terakhirUpdateText').innerText = `Terakhir diperbarui: Hari ini, ${timeStr} (Tersimpan di Database)`;
+        if (window.showToast) {
+            window.showToast(res.message || 'Pengaturan sistem berhasil disimpan ke database!', 'success');
+        }
+    } catch (err) {
+        if (window.showToast) window.showToast(err.message, 'error');
+    } finally {
         btn.disabled = false;
         txt.innerText = 'Simpan Perubahan';
         icon.className = 'bi bi-floppy';
-
-        // Update timestamp text
-        const now = new Date();
-        const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-        document.getElementById('terakhirUpdateText').innerText = `Terakhir diperbarui: Hari ini, ${timeStr} oleh Admin Perpustakaan`;
-
-        // Re-show alert banner if dismissed
-        const banner = document.getElementById('alertBanner');
-        if (banner) {
-            banner.style.display = 'flex';
-            banner.classList.remove('opacity-0', '-translate-y-2');
-        }
-
-        if (window.showToast) {
-            window.showToast('Pengaturan sistem berhasil disimpan dan langsung diterapkan ke seluruh sistem!', 'success');
-        }
-    }, 500);
+    }
 }
 </script>
 @endsection

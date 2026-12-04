@@ -472,19 +472,27 @@
         showToast('Kata sandi acak berhasil disalin ke clipboard!');
     }
 
-    function handleExecuteResetPassword() {
+    async function handleExecuteResetPassword() {
         const btn = document.getElementById('btnResetPassword');
         const nama = document.getElementById('resetNama').textContent;
+        const username = document.getElementById('resetUsername').textContent;
         const pass = document.getElementById('tempPasswordInput').value;
 
         btn.disabled = true;
         btn.innerHTML = `<span class="inline-block animate-spin mr-1"><i class="bi bi-arrow-repeat"></i></span> Memproses...`;
 
-        setTimeout(() => {
+        try {
+            const res = await window.apiRequest('/data-petugas/reset-password', 'POST', {
+                username,
+                new_password: pass
+            });
+            showToast(res.message || `Kata sandi untuk ${nama} berhasil direset!`);
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
             btn.disabled = false;
             btn.innerHTML = `<i class="bi bi-arrow-repeat"></i> <span>Reset Password</span>`;
-            showToast(`Kata sandi untuk ${nama} berhasil direset! Kredensial baru telah dikirimkan ke ${activePetugasEmail}`);
-        }, 800);
+        }
     }
 
     function sortPetugasTable(criterion) {
@@ -504,65 +512,24 @@
         showToast(`Daftar petugas diurutkan berdasarkan ${criterion}.`, 'info');
     }
 
-    function handleAddNewPetugas(e) {
+    async function handleAddNewPetugas(e) {
         e.preventDefault();
         const nama = document.getElementById('addPetugasNama').value;
         const username = document.getElementById('addPetugasUsername').value;
         const role = document.getElementById('addPetugasRole').value;
         const email = document.getElementById('addPetugasEmail').value;
-        const avatar = "{{ asset('images/avatar-budi.png') }}";
+        const password = document.getElementById('addPetugasPassword')?.value || 'Petugas2026!';
 
-        const tbody = document.querySelector('#petugasTable tbody');
-        const tr = document.createElement('tr');
-        tr.className = 'petugas-row hover:bg-slate-50/80 cursor-pointer transition-colors animate-in fade-in';
-        tr.setAttribute('onclick', 'selectPetugasForReset(this)');
-        tr.setAttribute('data-nama', nama);
-        tr.setAttribute('data-username', username);
-        tr.setAttribute('data-email', email);
-        tr.setAttribute('data-role', role);
-        tr.setAttribute('data-status', 'Aktif');
-        tr.setAttribute('data-avatar', avatar);
-
-        const initials = nama.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'P';
-        const palette = [
-            'bg-indigo-100 text-indigo-600 border-indigo-200',
-            'bg-emerald-100 text-emerald-700 border-emerald-200',
-            'bg-sky-100 text-sky-600 border-sky-200',
-            'bg-purple-100 text-purple-600 border-purple-200',
-            'bg-rose-100 text-rose-600 border-rose-200',
-            'bg-amber-100 text-amber-800 border-amber-200'
-        ];
-        let hash = 0;
-        for (let i = 0; i < nama.length; i++) hash = nama.charCodeAt(i) + ((hash << 5) - hash);
-        const colorClass = palette[Math.abs(hash) % palette.length];
-
-        tr.innerHTML = `
-            <td class="py-4 pl-2 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full ${colorClass} border font-bold text-xs flex items-center justify-center shrink-0">
-                    ${initials}
-                </div>
-                <div>
-                    <p class="font-bold text-[#1e293b] text-xs leading-snug petugas-nama-text">${nama}</p>
-                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold text-[#554fed] bg-[#eef2ff] petugas-role-text">
-                        ${role}
-                    </span>
-                </div>
-            </td>
-            <td class="py-4 text-[#475569] font-medium font-mono text-[11px] petugas-user-text">${username}</td>
-            <td class="py-4 text-[#64748b] petugas-email-text">${email}</td>
-            <td class="py-4 text-[#64748b]">Hari ini, Baru saja</td>
-            <td class="py-4 text-center">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#10b981] bg-[#ecfdf5] border border-[#d1fae5]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
-                    Aktif
-                </span>
-            </td>
-        `;
-
-        tbody.insertBefore(tr, tbody.firstChild);
-        document.getElementById('addPetugasModal').classList.add('hidden');
-        showToast(`Akun petugas baru "${nama}" berhasil dibuat!`);
-        selectPetugasForReset(tr);
+        try {
+            const res = await window.apiRequest('/data-petugas', 'POST', {
+                nama, username, role, email, password
+            });
+            document.getElementById('addPetugasModal').classList.add('hidden');
+            showToast(res.message || `Akun petugas baru "${nama}" berhasil dibuat!`);
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 </script>
 @endpush

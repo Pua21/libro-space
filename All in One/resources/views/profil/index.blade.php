@@ -390,45 +390,62 @@ function triggerPhotoUpload() {
     document.getElementById('hiddenPhotoInput').click();
 }
 
-function handlePhotoUpload(e) {
+async function handlePhotoUpload(e) {
     const file = e.target.files[0];
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-            document.getElementById('profileAvatarPreview').src = evt.target.result;
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    try {
+        const res = await window.apiRequest('/profil/avatar', 'POST', formData);
+        if (res.avatar_url) {
+            document.getElementById('profileAvatarPreview').src = res.avatar_url;
             const topNavAvatar = document.getElementById('topNavAvatar');
-            if (topNavAvatar) topNavAvatar.src = evt.target.result;
-            if (window.showToast) {
-                window.showToast('Foto profil baru berhasil diunggah!', 'success');
-            }
-        };
-        reader.readAsDataURL(file);
+            if (topNavAvatar) topNavAvatar.src = res.avatar_url;
+        }
+        if (window.showToast) {
+            window.showToast(res.message || 'Foto profil baru berhasil disimpan!', 'success');
+        }
+    } catch (err) {
+        if (window.showToast) window.showToast(err.message, 'error');
     }
 }
 
 // Profile Save Handler
-function handleSaveProfile(e) {
+async function handleSaveProfile(e) {
     e.preventDefault();
     const btn = document.getElementById('btnSaveProfile');
     btn.disabled = true;
     btn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin"></i><span>Menyimpan...</span>';
 
-    setTimeout(() => {
-        const newNama = document.getElementById('inputNamaLengkap').value;
-        const newEmail = document.getElementById('inputEmail').value;
+    const newNama = document.getElementById('inputNamaLengkap').value;
+    const newEmail = document.getElementById('inputEmail').value;
+    const newKontak = document.getElementById('inputKontak').value;
+    const newJabatan = document.getElementById('inputJabatan').value;
+    const newDivisi = document.getElementById('inputDivisi').value;
 
+    try {
+        const res = await window.apiRequest('/profil', 'POST', {
+            nama: newNama,
+            email: newEmail,
+            kontak: newKontak,
+            jabatan: newJabatan,
+            divisi: newDivisi
+        });
         document.getElementById('profileCardNama').innerText = newNama;
         document.getElementById('profileCardEmail').innerText = newEmail;
         const topNavNama = document.getElementById('topNavNama');
         if (topNavNama) topNavNama.innerText = newNama;
-
+        if (window.showToast) {
+            window.showToast(res.message || 'Informasi profil berhasil disimpan ke database.', 'success');
+        }
+    } catch (err) {
+        if (window.showToast) window.showToast(err.message, 'error');
+    } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-floppy"></i><span>Simpan Perubahan</span>';
-
-        if (window.showToast) {
-            window.showToast('Informasi profil berhasil diperbarui.', 'success');
-        }
-    }, 400);
+    }
 }
 
 function cancelProfileEdit() {
@@ -518,7 +535,7 @@ function updateReq(elem, isValid) {
 }
 
 // Update Password Handler
-function handleUpdatePassword(e) {
+async function handleUpdatePassword(e) {
     e.preventDefault();
     const cur = document.getElementById('inputCurrentPassword').value;
     const newP = document.getElementById('inputNewPassword').value;
@@ -535,13 +552,24 @@ function handleUpdatePassword(e) {
     btn.disabled = true;
     btn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin"></i><span>Memperbarui...</span>';
 
-    setTimeout(() => {
+    try {
+        const res = await window.apiRequest('/profil/password', 'POST', {
+            old_password: cur,
+            new_password: newP,
+            new_password_confirmation: conf
+        });
+        document.getElementById('inputCurrentPassword').value = '';
+        document.getElementById('inputNewPassword').value = '';
+        document.getElementById('inputConfirmPassword').value = '';
+        if (window.showToast) {
+            window.showToast(res.message || 'Kata sandi administrator berhasil diperbarui!', 'success');
+        }
+    } catch (err) {
+        if (window.showToast) window.showToast(err.message, 'error');
+    } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-shield-lock"></i><span>Perbarui Password</span>';
-        if (window.showToast) {
-            window.showToast('Kata sandi administrator berhasil diperbarui dengan aman!', 'success');
-        }
-    }, 500);
+    }
 }
 
 // 2FA Reset Modal

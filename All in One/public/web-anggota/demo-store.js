@@ -8,7 +8,7 @@ window.LibroDemo = (() => {
     const loanLimit = 3;
     const loanDays = 14;
     const dailyFine = 1000;
-    const memberId = 'AGT-DEMO-001';
+    const memberId = window.__LIBRO_MEMBER_ID__ || 'AGT-DEMO-001';
     let inMemory;
 
     const date = (value) => new Date(value + 'T12:00:00Z');
@@ -89,6 +89,10 @@ window.LibroDemo = (() => {
     }
 
     function read() {
+        if (window.__LIBRO_DB_STATE__) {
+            inMemory ??= structuredClone(window.__LIBRO_DB_STATE__);
+            return structuredClone(inMemory);
+        }
         try {
             const raw = localStorage.getItem(storageKey);
             if (raw) return JSON.parse(raw);
@@ -104,10 +108,12 @@ window.LibroDemo = (() => {
         const state = read();
         const result = change(state);
         inMemory = state;
-        try {
-            localStorage.setItem(storageKey, JSON.stringify(state));
-        } catch {
-            // Demo tetap dapat dipakai saat penyimpanan browser diblokir.
+        if (!window.__LIBRO_DB_STATE__) {
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(state));
+            } catch {
+                // Demo tetap dapat dipakai saat penyimpanan browser diblokir.
+            }
         }
         return result;
     }

@@ -125,7 +125,7 @@
             </thead>
             <tbody class="divide-y divide-gray-50 text-xs">
                 @forelse ($buku as $item)
-                <tr class="book-row hover:bg-slate-50/60 transition-colors" data-kode="{{ $item['kode'] }}" data-judul="{{ $item['judul'] }}" data-pengarang="{{ $item['pengarang'] }}" data-kategori="{{ $item['kategori'] }}" data-rak="{{ $item['rak'] }}" data-stok="{{ $item['stok'] }}" data-status="{{ $item['status'] }}" data-cover="{{ asset($item['cover']) }}">
+                <tr class="book-row hover:bg-slate-50/60 transition-colors" data-id="{{ $item['id'] }}" data-kode="{{ $item['kode'] }}" data-judul="{{ $item['judul'] }}" data-pengarang="{{ $item['pengarang'] }}" data-kategori="{{ $item['kategori'] }}" data-rak="{{ $item['rak'] }}" data-stok="{{ $item['stok'] }}" data-status="{{ $item['status'] }}" data-cover="{{ asset($item['cover']) }}">
                     <!-- Cover -->
                     <td class="py-3 px-3">
                         <img src="{{ asset($item['cover']) }}" 
@@ -484,112 +484,63 @@
         document.getElementById('editBookModal').classList.remove('hidden');
     }
 
-    function handleSaveEditedBook(e) {
+    async function handleSaveEditedBook(e) {
         e.preventDefault();
         if (!activeEditingRow) return;
 
+        const bookId = activeEditingRow.getAttribute('data-id');
         const judul = document.getElementById('editBookJudul').value;
         const pengarang = document.getElementById('editBookPengarang').value;
         const kategori = document.getElementById('editBookKategori').value;
         const rak = document.getElementById('editBookRak').value;
-        const stok = document.getElementById('editBookStok').value;
+        const stok = parseInt(document.getElementById('editBookStok').value, 10) || 0;
         const status = document.getElementById('editBookStatus').value;
 
-        activeEditingRow.setAttribute('data-judul', judul);
-        activeEditingRow.setAttribute('data-pengarang', pengarang);
-        activeEditingRow.setAttribute('data-kategori', kategori);
-        activeEditingRow.setAttribute('data-rak', rak);
-        activeEditingRow.setAttribute('data-stok', stok);
-        activeEditingRow.setAttribute('data-status', status);
-
-        activeEditingRow.querySelector('.book-judul-text').textContent = judul;
-        activeEditingRow.querySelector('.book-pengarang-text').textContent = pengarang;
-        activeEditingRow.querySelector('.book-kategori-text').textContent = kategori;
-        activeEditingRow.querySelector('.book-rak-text').textContent = rak;
-        activeEditingRow.querySelector('.book-stok-text').textContent = stok;
-
-        const statusCell = activeEditingRow.querySelector('.book-status-cell');
-        if (status === 'Tersedia') {
-            statusCell.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#10b981] bg-[#ecfdf5]"><span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>Tersedia</span>`;
-        } else if (status === 'Dipinjam') {
-            statusCell.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#f59e0b] bg-[#fffbeb]"><span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>Dipinjam</span>`;
-        } else {
-            statusCell.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#ef4444] bg-[#fef2f2]"><span class="w-1.5 h-1.5 rounded-full bg-[#ef4444]"></span>Rusak</span>`;
+        try {
+            const res = await window.apiRequest(`/data-buku/${bookId}`, 'PUT', {
+                judul, pengarang, kategori, rak, stok, status
+            });
+            document.getElementById('editBookModal').classList.add('hidden');
+            showToast(res.message || `Buku "${judul}" berhasil diperbarui!`);
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
         }
-
-        document.getElementById('editBookModal').classList.add('hidden');
-        showToast(`Buku "${judul}" berhasil diperbarui!`);
     }
 
-    function confirmDeleteBook(btn) {
+    async function confirmDeleteBook(btn) {
         const row = btn.closest('tr');
+        const bookId = row.getAttribute('data-id');
         const judul = row.getAttribute('data-judul');
-        if (confirm(`Apakah Anda yakin ingin menghapus buku "${judul}" dari inventaris?`)) {
-            row.style.opacity = '0';
-            row.style.transform = 'scale(0.95)';
-            setTimeout(() => {
-                row.remove();
-                showToast(`Buku "${judul}" berhasil dihapus dari inventaris!`, 'warning');
-                liveFilterBooks();
-            }, 250);
+        if (!confirm(`Apakah Anda yakin ingin menghapus buku "${judul}" dari inventaris?`)) return;
+
+        try {
+            const res = await window.apiRequest(`/data-buku/${bookId}`, 'DELETE');
+            showToast(res.message || `Buku "${judul}" berhasil dihapus!`, 'warning');
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
         }
     }
 
-    function handleAddNewBook(e) {
+    async function handleAddNewBook(e) {
         e.preventDefault();
         const judul = document.getElementById('addBookJudul').value;
         const pengarang = document.getElementById('addBookPengarang').value;
         const kategori = document.getElementById('addBookKategori').value;
         const rak = document.getElementById('addBookRak').value;
-        const stok = document.getElementById('addBookStok').value;
-        const kode = 'BK-' + String(Math.floor(Math.random() * 900) + 100);
+        const stok = parseInt(document.getElementById('addBookStok').value, 10) || 0;
 
-        const tbody = document.querySelector('#booksTable tbody');
-        const tr = document.createElement('tr');
-        tr.className = 'book-row hover:bg-slate-50/60 transition-colors animate-in fade-in';
-        tr.setAttribute('data-kode', kode);
-        tr.setAttribute('data-judul', judul);
-        tr.setAttribute('data-pengarang', pengarang);
-        tr.setAttribute('data-kategori', kategori);
-        tr.setAttribute('data-rak', rak);
-        tr.setAttribute('data-stok', stok);
-        tr.setAttribute('data-status', 'Tersedia');
-        tr.setAttribute('data-cover', '{{ asset("images/book-bumi-manusia.png") }}');
-
-        tr.innerHTML = `
-            <td class="py-3 px-3">
-                <img src="{{ asset('images/book-bumi-manusia.png') }}" alt="${judul}" class="w-8 h-11 object-cover rounded shadow-sm border border-gray-100 book-cover-img">
-            </td>
-            <td class="py-3 px-3"><span class="font-bold text-[#554fed] book-kode-text">${kode}</span></td>
-            <td class="py-3 px-3 font-bold text-[#1e293b] book-judul-text">${judul}</td>
-            <td class="py-3 px-3 text-[#64748b] book-pengarang-text">${pengarang}</td>
-            <td class="py-3 px-3 text-[#1e293b] font-medium book-kategori-text">${kategori}</td>
-            <td class="py-3 px-3 text-[#64748b] book-rak-text">${rak}</td>
-            <td class="py-3 px-3 font-bold text-[#1e293b] book-stok-text">${stok}</td>
-            <td class="py-3 px-3 text-center book-status-cell">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#10b981] bg-[#ecfdf5]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
-                    Tersedia
-                </span>
-            </td>
-            <td class="py-3 px-3 text-center">
-                <div class="inline-flex items-center gap-2">
-                    <button onclick="viewBookDetail(this)" title="Lihat Detail" class="w-8 h-8 rounded-full bg-indigo-50 text-[#554fed] hover:bg-indigo-100 flex items-center justify-center transition-colors">
-                        <i class="bi bi-eye text-xs"></i>
-                    </button>
-                    <button onclick="openEditBookModal(this)" title="Edit Data" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors">
-                        <i class="bi bi-pencil text-xs"></i>
-                    </button>
-                    <button onclick="confirmDeleteBook(this)" title="Hapus Data" class="w-8 h-8 rounded-full bg-red-50 text-[#ef4444] hover:bg-red-100 flex items-center justify-center transition-colors">
-                        <i class="bi bi-trash text-xs"></i>
-                    </button>
-                </div>
-            </td>
-        `;
-
-        tbody.insertBefore(tr, tbody.firstChild);
-        document.getElementById('addModal').classList.add('hidden');
-        showToast(`Buku baru "${judul}" berhasil ditambahkan ke inventaris!`);
+        try {
+            const res = await window.apiRequest('/data-buku', 'POST', {
+                judul, pengarang, kategori, rak, stok
+            });
+            document.getElementById('addModal').classList.add('hidden');
+            showToast(res.message || `Buku baru "${judul}" berhasil ditambahkan!`);
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 
     function handleExcelSelected(input) {

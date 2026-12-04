@@ -3,138 +3,103 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\Buku;
+use App\Models\Anggota;
+use App\Models\Petugas;
+use App\Models\Peminjaman;
 
 class DashboardController extends Controller
 {
     public function index()
     {
+        $totalBuku = Buku::count();
+        $totalEksemplar = (int) Buku::sum('total_stok');
+        $totalAnggota = Anggota::count();
+        $totalPetugas = Petugas::count();
+        $dipinjamCount = Peminjaman::where('status', 'dipinjam')->count();
+        $terlambatCount = Peminjaman::where('status', 'terlambat')->count();
+        $totalPeminjaman = Peminjaman::count();
+        $tepatWaktuCount = Peminjaman::where('status', 'kembali')->count();
+        $tingkatKembali = $totalPeminjaman > 0 ? round((($tepatWaktuCount) / $totalPeminjaman) * 100, 1) : 100;
+
         $stats = [
             'total_buku' => [
-                'val' => '1.250',
-                'change' => '+12',
-                'desc' => '+12 judul bulan ini'
+                'val' => number_format($totalBuku, 0, ',', '.'),
+                'change' => "+{$totalEksemplar}",
+                'desc' => "{$totalEksemplar} total eksemplar"
             ],
             'total_anggota' => [
-                'val' => '342',
-                'change' => '+5',
-                'desc' => '+5 anggota minggu ini'
+                'val' => number_format($totalAnggota, 0, ',', '.'),
+                'change' => '+Aktif',
+                'desc' => 'Terdaftar di database'
             ],
             'total_petugas' => [
-                'val' => '6',
+                'val' => number_format($totalPetugas, 0, ',', '.'),
                 'status' => 'Standby',
-                'desc' => '6 bertugas aktif'
+                'desc' => "{$totalPetugas} petugas terdaftar"
             ],
             'buku_dipinjam' => [
-                'val' => '87',
+                'val' => number_format($dipinjamCount, 0, ',', '.'),
                 'status' => 'Aktif',
-                'desc' => 'Sirkuasi beroperasi lancar'
+                'desc' => 'Sirkulasi beroperasi lancar'
             ],
             'buku_terlambat' => [
-                'val' => '12',
-                'badge' => 'Perlu Tindakan',
-                'desc' => 'Kenaikan denda akumulatif'
+                'val' => number_format($terlambatCount, 0, ',', '.'),
+                'badge' => $terlambatCount > 0 ? 'Perlu Tindakan' : 'Aman',
+                'desc' => $terlambatCount > 0 ? 'Kenaikan denda akumulatif' : 'Tidak ada keterlambatan'
             ]
         ];
 
         $chart_summary = [
-            'rata_rata' => '148 buku',
-            'puncak' => '210 buku (Okt)',
-            'tingkat_kembali' => '94.8% tepat waktu'
+            'rata_rata' => max(1, (int) round($totalPeminjaman / 12)) . ' buku',
+            'puncak' => $totalPeminjaman . ' transaksi',
+            'tingkat_kembali' => "{$tingkatKembali}% selesai"
         ];
 
-        $buku_populer = [
-            [
-                'rank' => 1,
-                'judul' => 'Bumi Manusia',
-                'pengarang' => 'Pramoedya Ananta Toer',
-                'cover' => 'images/book-bumi-manusia.png',
-                'count' => '94x',
-                'percent' => 94
-            ],
-            [
-                'rank' => 2,
-                'judul' => 'Atomic Habits',
-                'pengarang' => 'James Clear',
-                'cover' => 'images/book-atomic-habits.png',
-                'count' => '82x',
-                'percent' => 82
-            ],
-            [
-                'rank' => 3,
-                'judul' => 'Filosofi Teras',
-                'pengarang' => 'Henry Manampiring',
-                'cover' => 'images/book-filosofi-teras.png',
-                'count' => '76x',
-                'percent' => 76
-            ],
-            [
-                'rank' => 4,
-                'judul' => 'Laut Bercerita',
-                'pengarang' => 'Leila S. Chudori',
-                'cover' => 'images/book-laut-bercerita.png',
-                'count' => '65x',
-                'percent' => 65
-            ],
-            [
-                'rank' => 5,
-                'judul' => 'Sapiens',
-                'pengarang' => 'Yuval Noah Harari',
-                'cover' => 'images/book-sapiens.png',
-                'count' => '59x',
-                'percent' => 59
-            ]
-        ];
+        $populerDb = Buku::with('pengarang')
+            ->withCount('peminjaman')
+            ->orderByDesc('peminjaman_count')
+            ->take(5)
+            ->get();
 
-        $peminjaman_terbaru = [
-            [
-                'anggota' => 'Dimas Arya Pradana',
-                'nim' => 'MHS-2023-0142',
-                'avatar' => 'images/avatar-dimas.png',
-                'judul_buku' => 'Struktur Data & Algoritma',
-                'kode_rak' => 'Rak B-04 • INF-089',
-                'tgl_pinjam' => '20 Okt 2024',
-                'jatuh_tempo' => '27 Okt 2024',
-                'is_overdue' => false,
-                'status' => 'Dipinjam',
-                'status_type' => 'warning'
-            ],
-            [
-                'anggota' => 'Nabila Fitri Annisa',
-                'nim' => 'MHS-2022-0918',
-                'avatar' => 'images/avatar-nabila.png',
-                'judul_buku' => 'Psikologi Komunikasi',
-                'kode_rak' => 'Rak A-12 • SOS-201',
-                'tgl_pinjam' => '14 Okt 2024',
-                'jatuh_tempo' => '21 Okt 2024',
-                'is_overdue' => false,
-                'status' => 'Kembali',
-                'status_type' => 'success'
-            ],
-            [
-                'anggota' => 'Budi Santoso, M.Kom',
-                'nim' => 'DOS-2019-0022',
-                'avatar' => 'images/avatar-budi.png',
-                'judul_buku' => 'Artificial Intelligence: Modern Approach',
-                'kode_rak' => 'Terlambat 3 hari • Denda Rp 6.000',
-                'tgl_pinjam' => '09 Okt 2024',
-                'jatuh_tempo' => '16 Okt 2024',
-                'is_overdue' => true,
-                'status' => 'Terlambat',
-                'status_type' => 'danger'
-            ],
-            [
-                'anggota' => 'Siti Maharani',
-                'nim' => 'MHS-2023-0402',
-                'avatar' => 'images/avatar-siti.png',
-                'judul_buku' => 'Metodologi Penelitian Kualitatif',
-                'kode_rak' => 'Rak C-01 • MET-112',
-                'tgl_pinjam' => '21 Okt 2024',
-                'jatuh_tempo' => '28 Okt 2024',
-                'is_overdue' => false,
-                'status' => 'Dipinjam',
-                'status_type' => 'warning'
-            ],
-        ];
+        $maxPinjam = max(1, (int) ($populerDb->max('peminjaman_count') ?? 1));
+        $buku_populer = $populerDb->values()->map(function ($b, $idx) use ($maxPinjam) {
+            $cnt = (int) $b->peminjaman_count;
+            return [
+                'rank' => $idx + 1,
+                'judul' => $b->judul,
+                'pengarang' => $b->pengarang->nama_pengarang ?? '-',
+                'cover' => $b->cover_image ?: 'images/book-laskar-pelangi.png',
+                'count' => $cnt . 'x',
+                'percent' => $cnt > 0 ? max(15, (int) round(($cnt / $maxPinjam) * 100)) : 15,
+            ];
+        })->toArray();
+
+        $peminjaman_terbaru = Peminjaman::with(['anggota.user', 'buku.rak'])
+            ->orderByDesc('created_at')
+            ->take(6)
+            ->get()
+            ->map(function ($p) {
+                $statusType = match ($p->status) {
+                    'kembali' => 'success',
+                    'dipinjam' => 'warning',
+                    'terlambat' => 'danger',
+                    default => 'info',
+                };
+                $isOverdue = $p->status === 'terlambat';
+                return [
+                    'anggota' => $p->anggota->user->name ?? 'Anggota',
+                    'nim' => $p->anggota->no_anggota ?? 'AGT-0000',
+                    'avatar' => $p->anggota->user->avatar ?? null,
+                    'judul_buku' => $p->buku->judul ?? '-',
+                    'kode_rak' => ($p->buku->rak->kode_rak ?? 'Rak') . ' • ' . ($p->buku->kode_buku ?? $p->kode_transaksi),
+                    'tgl_pinjam' => $p->tgl_pinjam ? $p->tgl_pinjam->format('d M Y') : '-',
+                    'jatuh_tempo' => $p->jatuh_tempo ? $p->jatuh_tempo->format('d M Y') : '-',
+                    'is_overdue' => $isOverdue,
+                    'status' => ucfirst($p->status),
+                    'status_type' => $statusType
+                ];
+            })->toArray();
 
         return view('dashboard', compact('stats', 'chart_summary', 'buku_populer', 'peminjaman_terbaru'));
     }

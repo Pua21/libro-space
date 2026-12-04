@@ -364,41 +364,32 @@
             </button>
         </div>
         <form onsubmit="handleAddNewPeminjaman(event)" class="space-y-4 text-xs">
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-semibold text-[#1e293b] mb-1.5">Nama Anggota</label>
-                    <input type="text" id="newLoanNama" placeholder="Nama mahasiswa..." required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#1e293b] mb-1.5">No. Anggota / NIM</label>
-                    <input type="text" id="newLoanNoAnggota" placeholder="Contoh: AGT-0009" required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
-                </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block font-semibold text-[#1e293b] mb-1.5">Buku Dipinjam</label>
-                    <select id="newLoanBuku" class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none">
-                        <option value="Laskar Pelangi|BK-001">Laskar Pelangi (BK-001)</option>
-                        <option value="Bumi Manusia|BK-002">Bumi Manusia (BK-002)</option>
-                        <option value="Filosofi Teras|BK-003">Filosofi Teras (BK-003)</option>
-                        <option value="Laut Bercerita|BK-004">Laut Bercerita (BK-004)</option>
-                        <option value="Sapiens|BK-005">Sapiens (BK-005)</option>
-                        <option value="Atomic Habits|BK-006">Atomic Habits (BK-006)</option>
+                    <label class="block font-semibold text-[#1e293b] mb-1.5">Anggota Peminjam</label>
+                    <select id="newLoanAnggotaId" required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+                        @foreach($anggotaOptions as $agt)
+                            <option value="{{ $agt['id'] }}">{{ $agt['nama'] }} ({{ $agt['no_anggota'] }})</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#1e293b] mb-1.5">Petugas Pelayanan</label>
-                    <input type="text" id="newLoanPetugas" value="Budi Santoso" class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none">
+                    <label class="block font-semibold text-[#1e293b] mb-1.5">Buku Dipinjam</label>
+                    <select id="newLoanBukuId" required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+                        @foreach($bukuOptions as $bk)
+                            <option value="{{ $bk->id }}">{{ $bk->judul }} ({{ $bk->kode_buku }} - Stok: {{ $bk->stok_tersedia }})</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block font-semibold text-[#1e293b] mb-1.5">Tanggal Pinjam</label>
-                    <input type="text" id="newLoanTglPinjam" value="21 Nov 2026" class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none">
+                    <input type="date" id="newLoanTglPinjam" value="{{ date('Y-m-d') }}" required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none">
                 </div>
                 <div>
                     <label class="block font-semibold text-[#1e293b] mb-1.5">Jatuh Tempo</label>
-                    <input type="text" id="newLoanTglTempo" value="28 Nov 2026" class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none">
+                    <input type="date" id="newLoanTglTempo" value="{{ date('Y-m-d', strtotime('+7 days')) }}" required class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none">
                 </div>
             </div>
             <div class="pt-4 flex items-center justify-end gap-3 border-t border-gray-100 mt-6">
@@ -507,29 +498,21 @@
         if (!activeEditorRow) return;
 
         const kode = activeEditorRow.getAttribute('data-kode');
-        const newTempo = document.getElementById('editorInputTempoBaru').value;
+        const newTempoRaw = document.getElementById('editorInputTempoBaru').value;
         const newStatus = document.getElementById('editorSelectStatus').value;
         const alasan = document.getElementById('editorInputAlasan').value;
+        const kode = document.getElementById('editorKodeTitle').textContent.trim();
 
-        activeEditorRow.setAttribute('data-tempo', newTempo);
-        activeEditorRow.setAttribute('data-status', newStatus);
-
-        const tempoCell = activeEditorRow.querySelector('.row-tempo-cell');
-        const statusCell = activeEditorRow.querySelector('.row-status-cell');
-
-        if (newStatus === 'Terlambat') {
-            tempoCell.innerHTML = `<p class="font-bold text-[#ef4444] leading-tight row-tempo-text">${newTempo}</p><p class="text-[10px] text-[#ef4444] font-medium">(diperpanjang khusus)</p>`;
-            statusCell.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#ef4444] bg-[#fef2f2] border border-[#fee2e2]"><span class="w-1.5 h-1.5 rounded-full bg-[#ef4444]"></span>Terlambat</span>`;
-        } else if (newStatus === 'Kembali') {
-            tempoCell.innerHTML = `<p class="text-[#1e293b] font-medium row-tempo-text">${newTempo}</p>`;
-            statusCell.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#10b981] bg-[#ecfdf5] border border-[#d1fae5]"><span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>Kembali</span>`;
-        } else {
-            tempoCell.innerHTML = `<p class="text-[#1e293b] font-medium row-tempo-text">${newTempo}</p>`;
-            statusCell.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#f59e0b] bg-[#fffbeb] border border-[#fef3c7]"><span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>Dipinjam</span>`;
-        }
-
-        document.getElementById('editorStatusBadge').textContent = newStatus;
-        showToast(`Koreksi data ${kode} berhasil disimpan! Catatan audit telah diperbarui.`);
+        window.apiRequest(`/data-peminjaman/${encodeURIComponent(kode)}`, 'PUT', {
+            jatuh_tempo: newTempoRaw,
+            status: newStatus.toLowerCase(),
+            catatan: alasan
+        }).then((res) => {
+            showToast(res.message || `Koreksi data ${kode} berhasil disimpan!`);
+            window.location.reload();
+        }).catch((err) => {
+            showToast(err.message, 'error');
+        });
     }
 
     function resetEditorForm() {
@@ -556,73 +539,23 @@
         showToast('Data peminjaman berhasil diekspor ke CSV!');
     }
 
-    function handleAddNewPeminjaman(e) {
+    async function handleAddNewPeminjaman(e) {
         e.preventDefault();
-        const nama = document.getElementById('newLoanNama').value;
-        const noAnggota = document.getElementById('newLoanNoAnggota').value;
-        const bukuRaw = document.getElementById('newLoanBuku').value.split('|');
-        const judul = bukuRaw[0];
-        const kodeBuku = bukuRaw[1] || 'BK-001';
-        const petugas = document.getElementById('newLoanPetugas').value;
-        const pinjam = document.getElementById('newLoanTglPinjam').value;
-        const tempo = document.getElementById('newLoanTglTempo').value;
-        const kode = 'PJ-' + String(Math.floor(Math.random() * 900) + 100);
-        const cover = "{{ asset('images/book-laskar-pelangi.png') }}";
+        const anggota_id = document.getElementById('newLoanAnggotaId').value;
+        const buku_id = document.getElementById('newLoanBukuId').value;
+        const tgl_pinjam = document.getElementById('newLoanTglPinjam').value;
+        const jatuh_tempo = document.getElementById('newLoanTglTempo').value;
 
-        const tbody = document.querySelector('#peminjamanTable tbody');
-        const tr = document.createElement('tr');
-        tr.className = 'sirkulasi-row hover:bg-slate-50/80 cursor-pointer transition-colors animate-in fade-in';
-        tr.setAttribute('onclick', 'selectTransactionForEditor(this)');
-        tr.setAttribute('data-kode', kode);
-        tr.setAttribute('data-anggota', nama);
-        tr.setAttribute('data-no-anggota', noAnggota);
-        tr.setAttribute('data-judul', judul);
-        tr.setAttribute('data-kode-buku', kodeBuku);
-        tr.setAttribute('data-cover', cover);
-        tr.setAttribute('data-pinjam', pinjam);
-        tr.setAttribute('data-tempo', tempo);
-        tr.setAttribute('data-status', 'Dipinjam');
-        tr.setAttribute('data-petugas', petugas);
-
-        tr.innerHTML = `
-            <td class="py-4 pl-2 font-bold text-[#554fed] row-kode-text">${kode}</td>
-            <td class="py-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-[#554fed] text-white flex items-center justify-center font-bold text-xs">
-                        ${nama.charAt(0)}
-                    </div>
-                    <div>
-                        <p class="font-bold text-[#1e293b] leading-tight row-anggota-text">${nama}</p>
-                        <p class="text-[10px] text-[#64748b] font-mono">${noAnggota}</p>
-                    </div>
-                </div>
-            </td>
-            <td class="py-4">
-                <div class="flex items-center gap-2.5">
-                    <img src="${cover}" alt="${judul}" class="w-7 h-10 object-cover rounded shadow-sm border border-gray-100 row-cover-img">
-                    <div>
-                        <p class="font-bold text-[#1e293b] leading-tight row-judul-text">${judul}</p>
-                        <p class="text-[10px] text-[#64748b] font-mono">${kodeBuku}</p>
-                    </div>
-                </div>
-            </td>
-            <td class="py-4 text-[#64748b] row-pinjam-text">${pinjam}</td>
-            <td class="py-4 row-tempo-cell">
-                <p class="text-[#1e293b] font-medium row-tempo-text">${tempo}</p>
-            </td>
-            <td class="py-4 text-center row-status-cell">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#f59e0b] bg-[#fffbeb] border border-[#fef3c7]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>
-                    Dipinjam
-                </span>
-            </td>
-            <td class="py-4 text-[#64748b] font-medium">${petugas}</td>
-        `;
-
-        tbody.insertBefore(tr, tbody.firstChild);
-        document.getElementById('addPeminjamanModal').classList.add('hidden');
-        showToast(`Transaksi baru ${kode} untuk ${nama} berhasil ditambahkan!`);
-        selectTransactionForEditor(tr);
+        try {
+            const res = await window.apiRequest('/data-peminjaman', 'POST', {
+                anggota_id, buku_id, tgl_pinjam, jatuh_tempo
+            });
+            document.getElementById('addPeminjamanModal').classList.add('hidden');
+            showToast(res.message || 'Transaksi peminjaman berhasil disimpan!');
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 </script>
 @endpush

@@ -89,6 +89,10 @@ window.LibroDemo = (() => {
     }
 
     function read() {
+        if (window.__LIBRO_DB_STATE__) {
+            inMemory ??= structuredClone(window.__LIBRO_DB_STATE__);
+            return structuredClone(inMemory);
+        }
         try {
             const raw = localStorage.getItem(storageKey);
             if (raw) return JSON.parse(raw);
@@ -104,10 +108,12 @@ window.LibroDemo = (() => {
         const state = read();
         const result = change(state);
         inMemory = state;
-        try {
-            localStorage.setItem(storageKey, JSON.stringify(state));
-        } catch {
-            // Demo tetap dapat dipakai saat penyimpanan browser diblokir.
+        if (!window.__LIBRO_DB_STATE__) {
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(state));
+            } catch {
+                // Demo tetap dapat dipakai saat penyimpanan browser diblokir.
+            }
         }
         return result;
     }

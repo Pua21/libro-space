@@ -3,131 +3,102 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\LogAktivitas;
 
 class LogAktivitasController extends Controller
 {
     public function index(Request $request)
     {
-        $logs = LogAktivitas::with('user')->orderBy('created_at', 'desc')->get();
+        $logs = LogAktivitas::with('user')->orderByDesc('created_at')->take(50)->get();
 
-        $timeline = [
-            'HARI INI (31 OKT 2026)' => [
-                [
-                    'aksi' => 'Tambah',
-                    'aksi_type' => 'success',
-                    'modul' => 'Data Buku',
-                    'waktu' => '10:42 WIB',
-                    'device' => 'Web Chrome (192.168.1.12)',
-                    'user' => 'Budi Santoso',
-                    'avatar' => 'images/avatar-budi.png',
-                    'deskripsi' => 'menambahkan 5 eksemplar baru pada buku',
-                    'target' => '"Atomic Habits" (ISBN: 978-602-06-3317-6)',
-                    'highlight_type' => 'bold'
-                ],
-                [
-                    'aksi' => 'Ubah',
-                    'aksi_type' => 'warning',
-                    'modul' => 'Peminjaman',
-                    'waktu' => '09:15 WIB',
-                    'device' => 'Firefox (192.168.1.18)',
-                    'user' => 'Siti Rahmawati',
-                    'avatar' => 'images/avatar-siti.png',
-                    'deskripsi' => 'mengubah status peminjaman PJ-002 menjadi',
-                    'target' => 'Terlambat',
-                    'highlight_type' => 'danger'
-                ],
-                [
-                    'aksi' => 'Hapus',
-                    'aksi_type' => 'danger',
-                    'modul' => 'Data Master',
-                    'waktu' => '08:30 WIB',
-                    'device' => 'Web Safari (192.168.1.33)',
-                    'user' => 'Ahmad Fauzi',
-                    'avatar' => 'images/avatar-dimas.png',
-                    'deskripsi' => 'menghapus data kategori kedaluwarsa',
-                    'target' => '"Majalah 2020"',
-                    'highlight_type' => 'danger'
-                ],
-                [
-                    'aksi' => 'Ubah',
-                    'aksi_type' => 'warning',
-                    'modul' => 'Pengaturan',
-                    'waktu' => '07:55 WIB',
-                    'device' => 'Edge (192.168.1.2)',
-                    'user' => 'Admin Perpustakaan',
-                    'avatar' => 'images/avatar-admin.png',
-                    'deskripsi' => 'memperbarui aturan denda harian menjadi',
-                    'target' => 'Rp 1.000 / hari',
-                    'highlight_type' => 'bold'
+        $timeline = [];
+        foreach ($logs as $log) {
+            $date = $log->created_at ? $log->created_at : now();
+            if ($date->isToday()) {
+                $group = 'HARI INI (' . strtoupper($date->format('d M Y')) . ')';
+            } elseif ($date->isYesterday()) {
+                $group = 'KEMARIN (' . strtoupper($date->format('d M Y')) . ')';
+            } else {
+                $group = strtoupper($date->format('d M Y'));
+            }
+
+            $aksiLabel = $log->aksi === 'Login_Keamanan' ? 'Login / Keamanan' : $log->aksi;
+            $aksiType = match ($log->aksi) {
+                'Tambah' => 'success',
+                'Ubah' => 'warning',
+                'Hapus' => 'danger',
+                default => 'info',
+            };
+            $highlightType = match ($log->aksi) {
+                'Hapus' => 'danger',
+                'Login_Keamanan' => 'none',
+                default => 'bold',
+            };
+
+            $timeline[$group][] = [
+                'aksi' => $aksiLabel,
+                'aksi_type' => $aksiType,
+                'modul' => $log->modul,
+                'waktu' => $date->format('H:i') . ' WIB',
+                'device' => $log->device_info ?: ('Web (' . ($log->ip_address ?? '127.0.0.1') . ')'),
+                'user' => $log->nama_user ?: ($log->user->name ?? 'Sistem'),
+                'avatar' => $log->user->avatar ?? 'images/avatar-admin.png',
+                'deskripsi' => $log->deskripsi,
+                'target' => $log->target ?? '',
+                'highlight_type' => $highlightType,
+            ];
+        }
+
+        if (empty($timeline)) {
+            $timeline = [
+                'HARI INI (' . strtoupper(now()->format('d M Y')) . ')' => [
+                    [
+                        'aksi' => 'Login / Keamanan',
+                        'aksi_type' => 'info',
+                        'modul' => 'Autentikasi',
+                        'waktu' => now()->format('H:i') . ' WIB',
+                        'device' => 'Web Client',
+                        'user' => 'Admin Perpustakaan',
+                        'avatar' => 'images/avatar-admin.png',
+                        'deskripsi' => 'sistem siap digunakan dan terhubung ke database',
+                        'target' => 'Libro Space v2.0',
+                        'highlight_type' => 'bold'
+                    ]
                 ]
-            ],
-            'KEMARIN (30 OKT 2026)' => [
-                [
-                    'aksi' => 'Tambah',
-                    'aksi_type' => 'success',
-                    'modul' => 'Data Anggota',
-                    'waktu' => '16:20 WIB',
-                    'device' => 'Chrome (192.168.1.25)',
-                    'user' => 'Maya Indriani',
-                    'avatar' => 'images/avatar-nabila.png',
-                    'deskripsi' => 'mencetak kartu anggota baru untuk',
-                    'target' => 'Putri Ayu Lestari ( AGT - 0001 )',
-                    'highlight_type' => 'bold'
-                ],
-                [
-                    'aksi' => 'Login / Keamanan',
-                    'aksi_type' => 'info',
-                    'modul' => 'Autentikasi',
-                    'waktu' => '14:10 WIB',
-                    'device' => 'Firefox (192.168.1.45)',
-                    'user' => 'Budi Santoso',
-                    'avatar' => 'images/avatar-budi.png',
-                    'deskripsi' => 'login berhasil ke sistem melalui verifikasi dua langkah (2FA)',
-                    'target' => '',
-                    'highlight_type' => 'none'
-                ],
-                [
-                    'aksi' => 'Login / Keamanan',
-                    'aksi_type' => 'info',
-                    'modul' => 'Petugas',
-                    'waktu' => '11:05 WIB',
-                    'device' => 'Chrome (192.168.1.8)',
-                    'user' => 'Dewi Kartika',
-                    'avatar' => 'images/avatar-siti.png',
-                    'deskripsi' => 'menyetujui reset password untuk akun staf',
-                    'target' => 'agus.w',
-                    'highlight_type' => 'bold'
-                ],
-                [
-                    'aksi' => 'Tambah',
-                    'aksi_type' => 'success',
-                    'modul' => 'Laporan',
-                    'waktu' => '09:30 WIB',
-                    'device' => 'Web Safari (192.168.1.2)',
-                    'user' => 'Admin Perpustakaan',
-                    'avatar' => 'images/avatar-admin.png',
-                    'deskripsi' => 'mengekspor laporan rekapitulasi peminjaman Oktober 2026 format XLSX',
-                    'target' => '',
-                    'highlight_type' => 'none'
-                ]
-            ]
-        ];
+            ];
+        }
+
+        $topUserRows = LogAktivitas::select('nama_user', DB::raw('COUNT(*) as total_aksi'))
+            ->groupBy('nama_user')
+            ->orderByDesc('total_aksi')
+            ->take(3)
+            ->get();
+
+        $topUsers = $topUserRows->values()->map(function ($row, $idx) {
+            return [
+                'rank' => $idx + 1,
+                'nama' => $row->nama_user,
+                'role' => 'Pengguna Sistem',
+                'aksi' => $row->total_aksi,
+                'avatar' => null,
+            ];
+        })->toArray();
+
+        $totalAll = max(1, LogAktivitas::count());
+        $tambahCount = LogAktivitas::where('aksi', 'Tambah')->count();
+        $ubahCount = LogAktivitas::where('aksi', 'Ubah')->count();
+        $hapusCount = LogAktivitas::where('aksi', 'Hapus')->count();
+        $loginCount = LogAktivitas::where('aksi', 'Login_Keamanan')->count();
 
         $stats = [
-            'total' => '1.482',
-            'tambah' => ['val' => 340, 'pct' => '23%'],
-            'ubah' => ['val' => 825, 'pct' => '56%'],
-            'hapus' => ['val' => 42, 'pct' => '3%'],
-            'login' => ['val' => 275, 'pct' => '18%']
+            'total' => number_format(LogAktivitas::count(), 0, ',', '.'),
+            'tambah' => ['val' => $tambahCount, 'pct' => round(($tambahCount / $totalAll) * 100) . '%'],
+            'ubah' => ['val' => $ubahCount, 'pct' => round(($ubahCount / $totalAll) * 100) . '%'],
+            'hapus' => ['val' => $hapusCount, 'pct' => round(($hapusCount / $totalAll) * 100) . '%'],
+            'login' => ['val' => $loginCount, 'pct' => round(($loginCount / $totalAll) * 100) . '%'],
         ];
 
-        $topUsers = [
-            ['rank' => 1, 'nama' => 'Budi Santoso', 'role' => 'Petugas Sirkulasi', 'aksi' => 420, 'avatar' => 'images/avatar-budi.png'],
-            ['rank' => 2, 'nama' => 'Siti Rahmawati', 'role' => 'Kataloger Senior', 'aksi' => 380, 'avatar' => 'images/avatar-siti.png'],
-            ['rank' => 3, 'nama' => 'Maya Indriani', 'role' => 'Staf Keanggotaan', 'aksi' => 210, 'avatar' => 'images/avatar-nabila.png'],
-        ];
-
-        return view('log.index', compact('timeline', 'stats', 'topUsers'));
+        return view('log.index', compact('timeline', 'topUsers', 'stats'));
     }
 }
