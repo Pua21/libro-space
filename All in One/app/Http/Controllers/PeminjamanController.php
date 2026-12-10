@@ -49,7 +49,7 @@ class PeminjamanController extends Controller
                 'jatuh_tempo_raw' => $p->jatuh_tempo ? $p->jatuh_tempo->format('Y-m-d') : date('Y-m-d', strtotime('+7 days')),
                 'status' => ucfirst($p->status),
                 'status_type' => $statusType,
-                'petugas' => $p->petugas->name ?? 'Petugas',
+                'petugas' => $p->petugas->name ?? 'Penjaga',
                 'keterangan' => $p->status === 'terlambat' ? '(lewat jatuh tempo)' : '',
             ];
         })->toArray();
@@ -114,7 +114,7 @@ class PeminjamanController extends Controller
             }
 
             $anggota = Anggota::with('user')->findOrFail($validated['anggota_id']);
-            $petugasId = Auth::id() ?? session('authenticated_user.id') ?? User::whereIn('role', ['admin', 'petugas'])->value('id');
+            $petugasId = Auth::id() ?? session('authenticated_user.id') ?? User::whereIn('role', ['admin', 'penjaga'])->value('id');
             $nextNum = (Peminjaman::max('id') ?? 0) + 1;
             $kode = 'PJ-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
             while (Peminjaman::where('kode_transaksi', $kode)->exists()) {

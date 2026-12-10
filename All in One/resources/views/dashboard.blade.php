@@ -78,20 +78,20 @@
         </div>
     </div>
 
-    <!-- Card 3: Total Petugas -->
+    <!-- Card 3: Total Penjaga -->
     <div class="bg-white rounded-3xl p-5 glass-card flex flex-col justify-between hover:shadow-md transition-shadow">
         <div class="flex items-center justify-between mb-3">
             <div class="w-10 h-10 rounded-2xl bg-[#f5f2fe] text-[#8b5cf6] flex items-center justify-center text-lg">
                 <i class="bi bi-person-badge"></i>
             </div>
             <span class="inline-flex items-center text-[11px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
-                {{ $stats['total_petugas']['status'] }}
+                {{ $stats['total_penjaga']['status'] }}
             </span>
         </div>
         <div>
-            <p class="text-xs text-[#64748b] font-medium">Total Petugas</p>
-            <h3 class="text-2xl font-extrabold text-[#1e293b] mt-0.5 tracking-tight">{{ $stats['total_petugas']['val'] }}</h3>
-            <p class="text-[11px] text-[#10b981] font-medium mt-1">{{ $stats['total_petugas']['desc'] }}</p>
+            <p class="text-xs text-[#64748b] font-medium">Total Penjaga</p>
+            <h3 class="text-2xl font-extrabold text-[#1e293b] mt-0.5 tracking-tight">{{ $stats['total_penjaga']['val'] }}</h3>
+            <p class="text-[11px] text-[#10b981] font-medium mt-1">{{ $stats['total_penjaga']['desc'] }}</p>
         </div>
     </div>
 

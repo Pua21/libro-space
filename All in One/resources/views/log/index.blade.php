@@ -74,7 +74,7 @@
         <option value="Pengaturan">Pengaturan</option>
         <option value="Data Anggota">Data Anggota</option>
         <option value="Autentikasi">Autentikasi</option>
-        <option value="Petugas">Petugas</option>
+        <option value="Penjaga">Penjaga</option>
         <option value="Laporan">Laporan</option>
     </select>
 

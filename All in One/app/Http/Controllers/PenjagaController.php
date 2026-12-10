@@ -6,20 +6,20 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Controllers\Concerns\LogsActivity;
-use App\Models\Petugas;
+use App\Models\Penjaga;
 use App\Models\User;
 
-class PetugasController extends Controller
+class PenjagaController extends Controller
 {
     use LogsActivity;
 
     public function index(Request $request)
     {
-        $petugasList = Petugas::with('user')->orderByDesc('id')->get()->map(function ($p) {
+        $penjagaList = Penjaga::with('user')->orderByDesc('id')->get()->map(function ($p) {
             return [
                 'id' => $p->id,
                 'user_id' => $p->user_id,
-                'nama' => $p->user->name ?? 'Petugas',
+                'nama' => $p->user->name ?? 'Penjaga',
                 'role' => $p->jabatan,
                 'divisi' => $p->divisi,
                 'nip' => $p->nip,
@@ -31,25 +31,25 @@ class PetugasController extends Controller
             ];
         })->toArray();
 
-        $aktifCount = collect($petugasList)->where('status', 'Aktif')->count();
+        $aktifCount = collect($penjagaList)->where('status', 'Aktif')->count();
         $stats = [
-            'total' => count($petugasList),
+            'total' => count($penjagaList),
             'aktif' => $aktifCount,
-            'online' => max(1, min($aktifCount, 3))
+            'online' => max(1, min($aktifCount, 3)),
         ];
 
-        $selectedPetugas = $petugasList[0] ?? [
+        $selectedPenjaga = $penjagaList[0] ?? [
             'id' => 1,
-            'nama' => 'Budi Santoso, S.Kom',
-            'role' => 'Kepala Sirkulasi',
-            'username' => 'budi.s',
-            'email' => 'budi.santoso@perpustakaan.go.id',
+            'nama' => 'Penjaga Demo',
+            'role' => 'Penjaga Meja Sirkulasi',
+            'username' => 'penjaga_demo',
+            'email' => 'penjaga.demo@example.test',
             'terakhir_login' => 'Hari ini',
             'status' => 'Aktif',
-            'avatar' => 'images/avatar-budi.png'
+            'avatar' => 'images/avatar-budi.png',
         ];
 
-        return view('petugas.index', compact('stats', 'petugasList', 'selectedPetugas'));
+        return view('penjaga.index', compact('stats', 'penjagaList', 'selectedPenjaga'));
     }
 
     public function store(Request $request)
@@ -71,40 +71,40 @@ class PetugasController extends Controller
                 'username' => $validated['username'],
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
-                'role' => 'petugas',
+                'role' => 'penjaga',
                 'avatar' => 'images/avatar-budi.png',
                 'status' => 'aktif',
                 'last_login_at' => now(),
             ]);
 
-            $petugas = Petugas::create([
+            $penjaga = Penjaga::create([
                 'user_id' => $user->id,
-                'nip' => 'STF-' . date('Y') . '-' . str_pad($user->id, 3, '0', STR_PAD_LEFT),
+                'nip' => 'PNJ-' . date('Y') . '-' . str_pad($user->id, 3, '0', STR_PAD_LEFT),
                 'jabatan' => $validated['role'],
                 'divisi' => $validated['divisi'] ?? 'Divisi Layanan Pemustaka',
                 'no_telepon' => $validated['no_telepon'] ?? '0812-0000-0000',
             ]);
 
-            $this->recordActivity('Petugas', 'Tambah', 'menambahkan akun petugas baru', "{$user->name} ({$user->username})");
+            $this->recordActivity('Penjaga', 'Tambah', 'menambahkan akun penjaga baru', "{$user->name} ({$user->username})");
 
             DB::commit();
 
             return response()->json([
                 'success' => true,
-                'message' => "Akun petugas \"{$user->name}\" berhasil disimpan ke database.",
+                'message' => "Akun penjaga \"{$user->name}\" berhasil disimpan ke database.",
                 'data' => [
-                    'id' => $petugas->id,
+                    'id' => $penjaga->id,
                     'nama' => $user->name,
                     'username' => $user->username,
                     'email' => $user->email,
-                    'role' => $petugas->jabatan,
-                ]
+                    'role' => $penjaga->jabatan,
+                ],
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyimpan petugas: ' . $e->getMessage()
+                'message' => 'Gagal menyimpan penjaga: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -119,11 +119,11 @@ class PetugasController extends Controller
         $user = User::where('username', $validated['username'])->firstOrFail();
         $user->update(['password' => Hash::make($validated['new_password'])]);
 
-        $this->recordActivity('Petugas', 'Ubah', 'mereset kata sandi akun staf', $user->username);
+        $this->recordActivity('Penjaga', 'Ubah', 'mereset kata sandi akun penjaga', $user->username);
 
         return response()->json([
             'success' => true,
-            'message' => "Kata sandi untuk {$user->name} ({$user->username}) berhasil diperbarui di database."
+            'message' => "Kata sandi untuk {$user->name} ({$user->username}) berhasil diperbarui di database.",
         ]);
     }
 }

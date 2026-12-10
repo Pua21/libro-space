@@ -129,7 +129,7 @@
                         <th class="pb-3.5">Tgl Pinjam</th>
                         <th class="pb-3.5">Jatuh Tempo</th>
                         <th class="pb-3.5 text-center">Status</th>
-                        <th class="pb-3.5">Petugas</th>
+                        <th class="pb-3.5">Penjaga</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-50">
@@ -264,7 +264,7 @@
                 <span id="editorKodeLabel" class="text-[10px] font-bold text-[#554fed]">{{ $editorData['kode'] }}</span>
                 <h4 id="editorJudul" class="text-xs font-bold text-[#1e293b] leading-tight">{{ $editorData['judul'] }}</h4>
                 <p id="editorAnggota" class="text-[11px] text-[#64748b]">{{ $editorData['anggota'] }} ({{ $editorData['no_anggota'] }})</p>
-                <p id="editorPetugas" class="text-[10px] text-gray-400 mt-0.5">Petugas: {{ $editorData['petugas'] }}</p>
+                <p id="editorPetugas" class="text-[10px] text-gray-400 mt-0.5">Penjaga: {{ $editorData['petugas'] }}</p>
             </div>
         </div>
 
@@ -472,7 +472,7 @@
         document.getElementById('editorCover').src = cover;
         document.getElementById('editorJudul').textContent = judul;
         document.getElementById('editorAnggota').textContent = `${anggota} (${noAnggota})`;
-        document.getElementById('editorPetugas').textContent = `Petugas: ${petugas}`;
+        document.getElementById('editorPetugas').textContent = `Penjaga: ${petugas}`;
 
         document.getElementById('editorInputAnggota').value = `${anggota} (${noAnggota})`;
         document.getElementById('editorInputBuku').value = `${judul} (${kodeBuku})`;
@@ -525,7 +525,7 @@
 
     function exportPeminjamanData() {
         const rows = document.querySelectorAll('.sirkulasi-row');
-        let csv = "Kode,Anggota,No Anggota,Buku,Tgl Pinjam,Jatuh Tempo,Status,Petugas\n";
+        let csv = "Kode,Anggota,No Anggota,Buku,Tgl Pinjam,Jatuh Tempo,Status,Penjaga\n";
         rows.forEach(r => {
             csv += `"${r.getAttribute('data-kode')}","${r.getAttribute('data-anggota')}","${r.getAttribute('data-no-anggota')}","${r.getAttribute('data-judul')}","${r.getAttribute('data-pinjam')}","${r.getAttribute('data-tempo')}","${r.getAttribute('data-status')}","${r.getAttribute('data-petugas')}"\n`;
         });

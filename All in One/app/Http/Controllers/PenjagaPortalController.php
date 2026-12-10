@@ -287,7 +287,7 @@ class PenjagaPortalController extends Controller
         ]);
 
         $anggota = Anggota::where('no_anggota', $validated['memberId'])->firstOrFail();
-        $penjagaId = $this->resolveGuardUser()?->id ?? User::whereIn('role', ['penjaga', 'petugas', 'admin'])->value('id');
+        $penjagaId = $this->resolveGuardUser()?->id ?? User::whereIn('role', ['penjaga', 'admin'])->value('id');
 
         DB::beginTransaction();
         try {
@@ -342,7 +342,7 @@ class PenjagaPortalController extends Controller
             return response()->json(['success' => true, 'message' => 'Sudah dikembalikan.']);
         }
 
-        $penjagaId = $this->resolveGuardUser()?->id ?? User::whereIn('role', ['penjaga', 'petugas', 'admin'])->value('id');
+        $penjagaId = $this->resolveGuardUser()?->id ?? User::whereIn('role', ['penjaga', 'admin'])->value('id');
         $today = Carbon::today();
         $lateDays = max(0, Carbon::parse($loan->jatuh_tempo)->startOfDay()->diffInDays($today, false));
         $dendaTerlambat = $lateDays * 1000;

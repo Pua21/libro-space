@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Buku;
 use App\Models\Anggota;
-use App\Models\Petugas;
+use App\Models\Penjaga;
 use App\Models\Peminjaman;
 
 class DashboardController extends Controller
@@ -15,7 +15,7 @@ class DashboardController extends Controller
         $totalBuku = Buku::count();
         $totalEksemplar = (int) Buku::sum('total_stok');
         $totalAnggota = Anggota::count();
-        $totalPetugas = Petugas::count();
+        $totalPenjaga = Penjaga::count();
         $dipinjamCount = Peminjaman::where('status', 'dipinjam')->count();
         $terlambatCount = Peminjaman::where('status', 'terlambat')->count();
         $totalPeminjaman = Peminjaman::count();
@@ -33,10 +33,10 @@ class DashboardController extends Controller
                 'change' => '+Aktif',
                 'desc' => 'Terdaftar di database'
             ],
-            'total_petugas' => [
-                'val' => number_format($totalPetugas, 0, ',', '.'),
+            'total_penjaga' => [
+                'val' => number_format($totalPenjaga, 0, ',', '.'),
                 'status' => 'Standby',
-                'desc' => "{$totalPetugas} petugas terdaftar"
+                'desc' => "{$totalPenjaga} penjaga terdaftar"
             ],
             'buku_dipinjam' => [
                 'val' => number_format($dipinjamCount, 0, ',', '.'),

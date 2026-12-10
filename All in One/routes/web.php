@@ -5,7 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\BukuController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\AnggotaController;
-use App\Http\Controllers\PetugasController;
+use App\Http\Controllers\PenjagaController;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\LaporanController;
@@ -13,7 +13,6 @@ use App\Http\Controllers\LogAktivitasController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\PetugasPortalController;
 use App\Http\Controllers\PenjagaPortalController;
 use App\Http\Controllers\AnggotaPortalController;
 
@@ -51,9 +50,9 @@ Route::get('/data-anggota', [AnggotaController::class, 'index'])->name('anggota.
 Route::post('/data-anggota', [AnggotaController::class, 'store'])->name('anggota.store');
 Route::patch('/data-anggota/{id}/status', [AnggotaController::class, 'toggleStatus'])->name('anggota.toggle-status');
 
-Route::get('/data-petugas', [PetugasController::class, 'index'])->name('petugas.index');
-Route::post('/data-petugas', [PetugasController::class, 'store'])->name('petugas.store');
-Route::post('/data-petugas/reset-password', [PetugasController::class, 'resetPassword'])->name('petugas.reset-password');
+Route::get('/data-penjaga', [PenjagaController::class, 'index'])->name('penjaga.index');
+Route::post('/data-penjaga', [PenjagaController::class, 'store'])->name('penjaga.store');
+Route::post('/data-penjaga/reset-password', [PenjagaController::class, 'resetPassword'])->name('penjaga.reset-password');
 
 Route::get('/data-peminjaman', [PeminjamanController::class, 'index'])->name('peminjaman.index');
 Route::post('/data-peminjaman', [PeminjamanController::class, 'store'])->name('peminjaman.store');
@@ -73,17 +72,6 @@ Route::get('/profil', [ProfilController::class, 'index'])->name('profil.index');
 Route::post('/profil', [ProfilController::class, 'update'])->name('profil.update');
 Route::post('/profil/password', [ProfilController::class, 'updatePassword'])->name('profil.password');
 Route::post('/profil/avatar', [ProfilController::class, 'updateAvatar'])->name('profil.avatar');
-
-// Petugas Operational Portal Routes (Libro Space)
-Route::get('/petugas', [PetugasPortalController::class, 'index'])->name('petugas.portal');
-Route::get('/web-petugas', [PetugasPortalController::class, 'index'])->name('web-petugas');
-Route::post('/petugas/update-avatar', [PetugasPortalController::class, 'updateAvatar'])->name('petugas.update-avatar');
-Route::post('/petugas/api/book', [PetugasPortalController::class, 'saveBook']);
-Route::post('/petugas/api/member', [PetugasPortalController::class, 'saveMember']);
-Route::post('/petugas/api/loan', [PetugasPortalController::class, 'saveLoan']);
-Route::post('/petugas/api/return', [PetugasPortalController::class, 'saveReturn']);
-Route::post('/petugas/api/fine', [PetugasPortalController::class, 'payFine']);
-Route::post('/petugas/api/staff', [PetugasPortalController::class, 'saveStaff']);
 
 // Penjaga Operational Portal Routes (Libro Space)
 Route::get('/penjaga', [PenjagaPortalController::class, 'index'])->name('penjaga.portal');

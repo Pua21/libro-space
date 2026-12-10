@@ -17,10 +17,10 @@ class ProfilController extends Controller
     {
         $user = Auth::user();
         if (!$user && session()->has('authenticated_user')) {
-            $user = User::with('petugas')->find(session('authenticated_user.id'));
+            $user = User::with('penjaga')->find(session('authenticated_user.id'));
         }
         if (!$user) {
-            $user = User::with('petugas')->where('role', 'admin')->first() ?? User::first();
+            $user = User::with('penjaga')->where('role', 'admin')->first() ?? User::first();
         }
         return $user;
     }
@@ -28,17 +28,17 @@ class ProfilController extends Controller
     public function index(Request $request)
     {
         $user = $this->resolveUser();
-        $petugas = $user?->petugas;
+        $penjaga = $user?->penjaga;
 
         $profil = [
             'nama' => $user->name ?? 'Admin Perpustakaan, S.Kom',
             'role' => 'Super Administrator',
             'username' => $user->username ?? 'admin.utama',
             'email' => $user->email ?? 'admin@perpustakaan.go.id',
-            'kontak' => $petugas->no_telepon ?? '0812-3456-7890',
-            'nip' => $petugas->nip ?? 'ADM-2024-001',
-            'jabatan' => $petugas->jabatan ?? 'Kepala Pengelola Sistem & TI',
-            'divisi' => $petugas->divisi ?? 'UPT Perpustakaan Pusat',
+            'kontak' => $penjaga->no_telepon ?? '0812-3456-7890',
+            'nip' => $penjaga->nip ?? 'ADM-2024-001',
+            'jabatan' => $penjaga->jabatan ?? 'Kepala Pengelola Sistem & TI',
+            'divisi' => $penjaga->divisi ?? 'UPT Perpustakaan Pusat',
             'bergabung' => $user && $user->created_at ? $user->created_at->format('d F Y') : '12 Januari 2024',
             'terakhir_login' => $user && $user->last_login_at ? $user->last_login_at->diffForHumans() : 'Hari ini',
             'hak_akses' => 'Akses Penuh (Super Admin)',
@@ -66,11 +66,11 @@ class ProfilController extends Controller
             'email' => $validated['email'],
         ]);
 
-        if ($user->petugas) {
-            $user->petugas->update([
+        if ($user->penjaga) {
+            $user->penjaga->update([
                 'no_telepon' => $validated['kontak'],
-                'jabatan' => $validated['jabatan'] ?? $user->petugas->jabatan,
-                'divisi' => $validated['divisi'] ?? $user->petugas->divisi,
+                'jabatan' => $validated['jabatan'] ?? $user->penjaga->jabatan,
+                'divisi' => $validated['divisi'] ?? $user->penjaga->divisi,
             ]);
         }
 

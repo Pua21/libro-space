@@ -91,7 +91,7 @@ class LaporanController extends Controller
                     ['label' => 'Kembali', 'val' => number_format($loans->where('status', 'kembali')->count(), 0, ',', '.'), 'icon' => 'bi-check-circle', 'bg' => 'bg-emerald-100', 'text' => 'text-[#10b981]'],
                     ['label' => 'Terlambat', 'val' => number_format($loans->where('status', 'terlambat')->count(), 0, ',', '.'), 'icon' => 'bi-exclamation-triangle', 'bg' => 'bg-rose-100', 'text' => 'text-[#ef4444]'],
                 ],
-                'headers' => ['Kode Transaksi', 'Anggota', 'Buku Dipinjam', 'Tgl Pinjam', 'Jatuh Tempo', 'Status Sirkulasi', 'Petugas'],
+                'headers' => ['Kode Transaksi', 'Anggota', 'Buku Dipinjam', 'Tgl Pinjam', 'Jatuh Tempo', 'Status Sirkulasi', 'Penjaga'],
                 'rows' => $loans->map(function ($l) {
                     $nama = $l->anggota->user->name ?? '-';
                     $words = preg_split("/\s+/", trim($nama));

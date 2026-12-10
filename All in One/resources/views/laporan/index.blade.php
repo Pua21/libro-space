@@ -261,7 +261,7 @@
                     <th class="pb-3.5">Tgl Pinjam</th>
                     <th class="pb-3.5">Tgl Kembali / Jatuh Tempo</th>
                     <th class="pb-3.5 text-center">Status Sirkulasi</th>
-                    <th class="pb-3.5">Petugas</th>
+                    <th class="pb-3.5">Penjaga</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-50" id="reportTableBody">
@@ -479,7 +479,7 @@ function renderTableRows(rows, tabKey) {
                 <td class="py-4 text-[#64748b]">${r.col4}</td>
                 <td class="py-4 font-medium text-[#1e293b]">${r.col5}</td>
                 <td class="py-4 text-center">${getStatusBadge(r.status, r.col6)}</td>
-                <td class="py-4 text-[#64748b] font-medium">Petugas Terdaftar</td>
+                <td class="py-4 text-[#64748b] font-medium">Penjaga Terdaftar</td>
             `;
             tbody.appendChild(tr);
         });

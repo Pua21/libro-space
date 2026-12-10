@@ -139,7 +139,7 @@ class PengembalianController extends Controller
             };
             $totalDenda = $dendaTerlambat + $dendaKondisi;
 
-            $petugasId = Auth::id() ?? session('authenticated_user.id') ?? User::whereIn('role', ['admin', 'petugas'])->value('id');
+            $petugasId = Auth::id() ?? session('authenticated_user.id') ?? User::whereIn('role', ['admin', 'penjaga'])->value('id');
             $nextNum = (Pengembalian::max('id') ?? 0) + 1;
             $kodeKembali = 'PG-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
             while (Pengembalian::where('kode_pengembalian', $kodeKembali)->exists()) {

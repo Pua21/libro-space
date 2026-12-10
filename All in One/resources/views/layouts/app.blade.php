@@ -163,11 +163,11 @@
                     <span>Data Anggota</span>
                 </a>
 
-                <!-- Data Petugas -->
-                <a href="{{ route('petugas.index') }}" 
-                   class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13.5px] font-medium transition-all {{ request()->routeIs('petugas.*') ? 'nav-item-active font-semibold' : 'text-[#64748b] hover:text-[#1e293b] hover:bg-[#f8fafc]' }}">
+                <!-- Data Penjaga -->
+                <a href="{{ route('penjaga.index') }}" 
+                   class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13.5px] font-medium transition-all {{ request()->routeIs('penjaga.index') || request()->routeIs('penjaga.store') || request()->routeIs('penjaga.reset-password') ? 'nav-item-active font-semibold' : 'text-[#64748b] hover:text-[#1e293b] hover:bg-[#f8fafc]' }}">
                     <i class="bi bi-person-badge text-lg"></i>
-                    <span>Data Petugas</span>
+                    <span>Data Penjaga</span>
                 </a>
 
                 <!-- Data Peminjaman -->
@@ -200,13 +200,13 @@
             </nav>
         </div>
 
-        <!-- Bottom Settings & Profile (dengan Tombol Portal Petugas & Anggota di atas Pengaturan) -->
+        <!-- Bottom Settings & Profile (dengan Tombol Portal Penjaga & Anggota di atas Pengaturan) -->
         <div class="pt-4 space-y-1.5 border-t border-gray-100 mt-6 lg:mt-0">
-            <!-- Portal Petugas (Sirkulasi Live) -->
-            <a href="{{ route('petugas.portal') }}" 
+            <!-- Portal Penjaga (Sirkulasi Live) -->
+            <a href="{{ route('penjaga.portal') }}" 
                class="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all text-[#64748b] hover:text-[#554fed] hover:bg-[#eff1fe]">
                 <i class="bi bi-box-arrow-up-right text-lg text-[#554fed]"></i>
-                <span class="flex items-center gap-2">Portal Petugas <span class="text-[10px] bg-indigo-100 text-[#554fed] px-1.5 py-0.5 rounded-full font-bold">Live</span></span>
+                <span class="flex items-center gap-2">Portal Penjaga <span class="text-[10px] bg-indigo-100 text-[#554fed] px-1.5 py-0.5 rounded-full font-bold">Live</span></span>
             </a>
 
             <!-- Portal Anggota (Live) -->

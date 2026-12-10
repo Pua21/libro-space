@@ -121,9 +121,9 @@ class AnggotaPortalController extends Controller
             'reservations' => [],
             'reminders' => [],
             'staff' => [
-                'name' => 'Petugas Sirkulasi',
+                'name' => 'Penjaga Sirkulasi',
                 'unit' => 'Sirkulasi & Layanan',
-                'email' => 'petugas.demo@example.test',
+                'email' => 'penjaga.demo@example.test',
                 'phone' => '0215550123',
                 'nip' => 'PTG-DEMO-001',
             ],
