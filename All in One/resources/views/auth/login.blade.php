@@ -119,28 +119,10 @@
         <!-- RIGHT PANEL: AUTHENTICATION & REGISTRATION (7 cols on lg) -->
         <div class="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-between bg-white">
             <div>
-                <!-- Top Tabs Switcher: LOGIN vs DAFTAR -->
-                <div class="flex items-center justify-between pb-5 mb-6 border-b border-gray-100">
-                    <div>
-                        <h3 id="panelTitle" class="text-2xl font-extrabold text-[#0f172a] tracking-tight">Login</h3>
-                        <p id="panelSubtitle" class="text-xs text-[#64748b] mt-1">Pilih peran dan masukkan kredensial akun Anda</p>
-                    </div>
-
-                    <!-- Auth Mode Toggle Buttons -->
-                    <div class="flex p-1 bg-[#f1f5f9] rounded-xl text-xs font-bold" id="authModeTabs">
-                        <button type="button" 
-                                onclick="switchAuthMode('login')" 
-                                id="btnModeLogin"
-                                class="px-3.5 py-1.5 rounded-lg transition-all bg-white text-[#4338ca] shadow-xs">
-                            Masuk
-                        </button>
-                        <button type="button" 
-                                onclick="switchAuthMode('register')" 
-                                id="btnModeRegister"
-                                class="px-3.5 py-1.5 rounded-lg transition-all text-[#64748b] hover:text-[#0f172a]">
-                            Daftar Baru
-                        </button>
-                    </div>
+                <!-- Header Title -->
+                <div class="pb-5 mb-6 border-b border-gray-100">
+                    <h3 id="panelTitle" class="text-2xl font-extrabold text-[#0f172a] tracking-tight">Login</h3>
+                    <p id="panelSubtitle" class="text-xs text-[#64748b] mt-1">Pilih peran dan masukkan kredensial akun Anda</p>
                 </div>
 
                 <!-- ================= SECTION 1: LOGIN FORM ================= -->
@@ -244,12 +226,37 @@
                         </button>
                     </form>
 
-                    <!-- Switch to Register Callout -->
-                    <div class="mt-6 p-3.5 bg-[#f8fafc] border border-gray-100 rounded-2xl flex items-center justify-between gap-3 text-xs">
+                    <!-- Switch to Register Callout (Hanya muncul untuk peran Anggota) -->
+                    <div id="registerCallout" class="mt-5 p-3.5 bg-[#f8fafc] border border-gray-100 rounded-2xl flex items-center justify-between gap-3 text-xs hidden">
                         <span class="text-[#64748b] text-[11px]">Belum memiliki akun Anggota perpustakaan?</span>
                         <button type="button" onclick="switchAuthMode('register')" class="text-[#4338ca] font-bold text-[11px] hover:underline whitespace-nowrap">
                             Daftar Sekarang &rarr;
                         </button>
+                    </div>
+
+                    <!-- Quick Demo Login Buttons (Admin, Penjaga, Anggota) -->
+                    <div class="mt-5 pt-4 border-t border-gray-100">
+                        <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-wider mb-2.5">Login Cepat Demo:</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button"
+                                    onclick="quickDemoLogin('admin')"
+                                    class="py-2 px-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 hover:bg-indigo-100 text-[#3730a3] text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                                <i class="bi bi-shield-lock"></i>
+                                <span>Demo Admin</span>
+                            </button>
+                            <button type="button"
+                                    onclick="quickDemoLogin('penjaga')"
+                                    class="py-2 px-2.5 rounded-xl border border-sky-100 bg-sky-50/70 hover:bg-sky-100 text-sky-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                                <i class="bi bi-person-badge"></i>
+                                <span>Demo Penjaga</span>
+                            </button>
+                            <button type="button"
+                                    onclick="quickDemoLogin('anggota')"
+                                    class="py-2 px-2.5 rounded-xl border border-emerald-100 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                                <i class="bi bi-people"></i>
+                                <span>Demo Anggota</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -314,39 +321,6 @@
                                        required
                                        placeholder="cth: 081234567890"
                                        class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-[#0f172a] font-medium placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/20 focus:border-[#4f46e5] transition-all">
-                            </div>
-                        </div>
-
-                        <!-- DYNAMIC FIELDS: PENJAGA ONLY (DISABLED FOR PUBLIC) -->
-                        <div id="fieldsPenjaga" class="space-y-3 hidden">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div>
-                                    <label class="block text-[11px] font-bold text-[#334155] mb-1">NIP / ID Staf (Opsional)</label>
-                                    <input type="text" 
-                                           name="nip" 
-                                           id="regNip"
-                                           placeholder="cth: STF-2026-009"
-                                           class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-[#0f172a] font-medium placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/20 focus:border-[#4f46e5] transition-all">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-[#334155] mb-1">Jabatan *</label>
-                                    <select name="jabatan" id="regJabatan" class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3 py-2.5 text-xs text-[#0f172a] font-medium focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/20 focus:border-[#4f46e5]">
-                                        <option value="Penjaga Sirkulasi">Penjaga Sirkulasi</option>
-                                        <option value="Staf Inventaris & Katalog">Staf Inventaris & Katalog</option>
-                                        <option value="Staf Pengembalian & Denda">Staf Pengembalian & Denda</option>
-                                        <option value="Staf Layanan Referensi">Staf Layanan Referensi</option>
-                                        <option value="Penjaga Arsip">Penjaga Arsip</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-[#334155] mb-1">Divisi Kerja *</label>
-                                    <select name="divisi" id="regDivisi" class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3 py-2.5 text-xs text-[#0f172a] font-medium focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/20 focus:border-[#4f46e5]">
-                                        <option value="Divisi Layanan Pemustaka">Divisi Layanan Pemustaka</option>
-                                        <option value="Divisi Pengolahan Koleksi">Divisi Pengolahan Koleksi</option>
-                                        <option value="Divisi Arsip & Pemeliharaan">Divisi Arsip & Pemeliharaan</option>
-                                        <option value="UPT Perpustakaan Pusat">UPT Perpustakaan Pusat</option>
-                                    </select>
-                                </div>
                             </div>
                         </div>
 
@@ -415,7 +389,7 @@
                                 id="btnSubmitRegister"
                                 class="w-full mt-3 bg-[#4338ca] hover:bg-[#3730a3] text-white text-xs font-bold py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25 transition-all cursor-pointer">
                             <i class="bi bi-person-check-fill text-base" id="iconRegisterSubmit"></i>
-                            <span id="textRegisterSubmit">Daftar Sebagai Penjaga</span>
+                            <span id="textRegisterSubmit">Daftar Sebagai Anggota</span>
                         </button>
                     </form>
 
@@ -486,23 +460,17 @@
         // Switch between Login and Register Mode
         function switchAuthMode(mode) {
             currentAuthMode = mode;
-            const btnLogin = document.getElementById('btnModeLogin');
-            const btnRegister = document.getElementById('btnModeRegister');
             const secLogin = document.getElementById('sectionLogin');
             const secRegister = document.getElementById('sectionRegister');
             const title = document.getElementById('panelTitle');
             const subtitle = document.getElementById('panelSubtitle');
 
             if (mode === 'login') {
-                btnLogin.className = "px-3.5 py-1.5 rounded-lg transition-all bg-white text-[#4338ca] shadow-xs";
-                btnRegister.className = "px-3.5 py-1.5 rounded-lg transition-all text-[#64748b] hover:text-[#0f172a]";
                 secLogin.classList.remove('hidden');
                 secRegister.classList.add('hidden');
                 title.innerText = "Login";
                 subtitle.innerText = "Pilih peran dan masukkan kredensial akun Anda";
             } else {
-                btnRegister.className = "px-3.5 py-1.5 rounded-lg transition-all bg-white text-[#4338ca] shadow-xs";
-                btnLogin.className = "px-3.5 py-1.5 rounded-lg transition-all text-[#64748b] hover:text-[#0f172a]";
                 secLogin.classList.add('hidden');
                 secRegister.classList.remove('hidden');
                 title.innerText = "Pendaftaran Anggota Baru";
@@ -527,17 +495,37 @@
 
             const helper = document.getElementById('helperUsername');
             const placeholder = document.getElementById('loginUsername');
+            const registerCallout = document.getElementById('registerCallout');
 
             if (role === 'admin') {
                 helper.innerText = "Gunakan username administrator sistem perpustakaan";
                 placeholder.placeholder = "Masukkan username admin...";
+                registerCallout.classList.add('hidden');
             } else if (role === 'penjaga') {
                 helper.innerText = "Gunakan username penjaga perpustakaan";
                 placeholder.placeholder = "Masukkan username penjaga...";
+                registerCallout.classList.add('hidden');
             } else {
                 helper.innerText = "Gunakan username akun atau nomor anggota Anda";
                 placeholder.placeholder = "Masukkan username anggota...";
+                registerCallout.classList.remove('hidden');
             }
+        }
+
+        // Quick Demo Login for all 3 roles
+        function quickDemoLogin(role) {
+            const demoCredentials = {
+                admin: { username: 'admin.utama', password: 'AdminSecretLibrary2024!' },
+                penjaga: { username: 'penjaga_demo', password: 'Penjaga2026!' },
+                anggota: { username: 'AGT-0001', password: 'Anggota2026#Putri' },
+            };
+            const creds = demoCredentials[role];
+            if (!creds) return;
+
+            selectLoginRole(role);
+            document.getElementById('loginUsername').value = creds.username;
+            document.getElementById('loginPassword').value = creds.password;
+            document.getElementById('formLogin').requestSubmit();
         }
 
         // Select Role for Registration
@@ -707,7 +695,7 @@
 
                 if (response.ok && data.success) {
                     showToast(data.message || 'Pendaftaran berhasil! Mengalihkan...', 'success');
-                    window.location.href = data.redirect_url || (role === 'penjaga' ? "{{ route('penjaga.portal') }}" : "{{ route('anggota.portal') }}");
+                    window.location.href = data.redirect_url || "{{ route('anggota.portal') }}";
                 } else {
                     btn.disabled = false;
                     icon.className = 'bi bi-person-check-fill text-base';
