@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('anggota', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade')->unique();
+            $table->foreignId('user_id')->unique()->constrained('users')->onDelete('cascade');
             $table->string('no_anggota', 30)->unique();
             $table->enum('tipe_anggota', ['mahasiswa', 'dosen', 'staf', 'umum'])->default('mahasiswa');
             $table->string('jurusan_unit', 100)->nullable();

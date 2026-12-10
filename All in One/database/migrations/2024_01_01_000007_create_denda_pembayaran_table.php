@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('denda_pembayaran', function (Blueprint $table) {
             $table->id();
             $table->string('no_kuitansi', 35)->unique();
-            $table->foreignId('pengembalian_id')->constrained('pengembalian')->onDelete('restrict')->unique();
+            $table->foreignId('pengembalian_id')->unique()->constrained('pengembalian')->onDelete('restrict');
             $table->foreignId('anggota_id')->constrained('anggota')->onDelete('restrict');
             $table->foreignId('petugas_id')->constrained('users')->onDelete('restrict');
             $table->decimal('total_tagihan', 10, 2);

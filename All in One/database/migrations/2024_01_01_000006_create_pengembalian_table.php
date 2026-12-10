@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('pengembalian', function (Blueprint $table) {
             $table->id();
             $table->string('kode_pengembalian', 30)->unique();
-            $table->foreignId('peminjaman_id')->constrained('peminjaman')->onDelete('restrict')->unique();
+            $table->foreignId('peminjaman_id')->unique()->constrained('peminjaman')->onDelete('restrict');
             $table->foreignId('petugas_id')->constrained('users')->onDelete('restrict');
             $table->date('tgl_dikembalikan');
             $table->integer('hari_terlambat')->default(0);

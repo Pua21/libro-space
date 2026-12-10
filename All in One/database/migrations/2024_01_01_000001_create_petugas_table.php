@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('petugas', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade')->unique();
+            $table->foreignId('user_id')->unique()->constrained('users')->onDelete('cascade');
             $table->string('nip', 30)->unique()->nullable();
             $table->string('jabatan', 100)->default('Petugas Perpustakaan');
             $table->string('divisi', 100)->default('Sirkulasi & Layanan');
