@@ -132,44 +132,54 @@
     </div>
 
     <div class="space-y-4">
-        <div>
-            <p class="text-[11px] font-bold text-[#1e293b] mb-2">Periode Waktu</p>
-            <div class="flex flex-wrap items-center gap-2" id="periodContainer">
-                <button onclick="setPeriod('hari_ini', this)" class="period-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#f8fafc] text-gray-600 hover:bg-gray-100 transition-all">Hari Ini</button>
-                <button onclick="setPeriod('bulan_ini', this)" class="period-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#554fed] text-white shadow-sm transition-all">Bulan Ini</button>
-                <button onclick="setPeriod('3_bulan', this)" class="period-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#f8fafc] text-gray-600 hover:bg-gray-100 transition-all">3 Bulan</button>
-                <button onclick="setPeriod('tahun_ini', this)" class="period-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#f8fafc] text-gray-600 hover:bg-gray-100 transition-all">Tahun Ini</button>
-                <button onclick="setPeriod('kustom', this)" class="period-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#f8fafc] text-gray-600 hover:bg-gray-100 transition-all">Kustom</button>
-            </div>
-        </div>
-
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            <div class="md:col-span-4">
-                <div class="flex items-center gap-2 bg-[#f8fafc] border border-gray-100 rounded-full px-4 py-2.5 text-xs text-gray-700">
-                    <i class="bi bi-calendar text-gray-400"></i>
-                    <span id="dateRangeDisplay">01 Okt 2026 – 31 Okt 2026</span>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] text-gray-400 mb-1">Bulan</label>
+                <div class="relative">
+                    <select id="reportMonthFilter" onchange="onReportPeriodChange()" class="w-full appearance-none bg-[#f8fafc] border border-gray-100 text-xs rounded-full pl-9 pr-8 py-2.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20 cursor-pointer">
+                        <option value="all">Semua Bulan</option>
+                        <option value="01">Januari</option>
+                        <option value="02">Februari</option>
+                        <option value="03">Maret</option>
+                        <option value="04">April</option>
+                        <option value="05">Mei</option>
+                        <option value="06">Juni</option>
+                        <option value="07">Juli</option>
+                        <option value="08">Agustus</option>
+                        <option value="09">September</option>
+                        <option value="10">Oktober</option>
+                        <option value="11">November</option>
+                        <option value="12">Desember</option>
+                    </select>
+                    <i class="bi bi-calendar-month absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none"></i>
+                    <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none"></i>
+                </div>
+            </div>
+
+            <div class="md:col-span-2">
+                <label class="block text-[10px] text-gray-400 mb-1">Tahun</label>
+                <div class="relative">
+                    <select id="reportYearFilter" onchange="onReportPeriodChange()" class="w-full appearance-none bg-[#f8fafc] border border-gray-100 text-xs rounded-full pl-9 pr-8 py-2.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20 cursor-pointer">
+                        <option value="all">Semua Tahun</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2025">2025</option>
+                    </select>
+                    <i class="bi bi-calendar absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none"></i>
+                    <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none"></i>
                 </div>
             </div>
 
             <div class="md:col-span-3">
                 <label class="block text-[10px] text-gray-400 mb-1" id="filterStatusLabel">Status Peminjaman</label>
-                <select id="filterStatusSelect" class="w-full bg-[#f8fafc] border border-gray-100 text-xs rounded-full px-4 py-2.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20 cursor-pointer">
+                <select id="filterStatusSelect" onchange="applyReportFilter()" class="w-full bg-[#f8fafc] border border-gray-100 text-xs rounded-full px-4 py-2.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20 cursor-pointer">
                     <option value="all">Semua Status</option>
-                    <option value="Selesai">Selesai</option>
-                    <option value="Dipinjam">Dipinjam</option>
-                    <option value="Terlambat">Terlambat</option>
                 </select>
             </div>
 
             <div class="md:col-span-3">
                 <label class="block text-[10px] text-gray-400 mb-1" id="filterKategoriLabel">Kategori Buku</label>
-                <select id="filterKategoriSelect" class="w-full bg-[#f8fafc] border border-gray-100 text-xs rounded-full px-4 py-2.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20 cursor-pointer">
+                <select id="filterKategoriSelect" onchange="applyReportFilter()" class="w-full bg-[#f8fafc] border border-gray-100 text-xs rounded-full px-4 py-2.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20 cursor-pointer">
                     <option value="all">Semua Kategori</option>
-                    <option value="Novel">Novel</option>
-                    <option value="Sastra">Sastra</option>
-                    <option value="Pengembangan Diri">Pengembangan Diri</option>
-                    <option value="Fiksi Sejarah">Fiksi Sejarah</option>
-                    <option value="Sejarah & Sains">Sejarah & Sains</option>
                 </select>
             </div>
 
@@ -272,20 +282,8 @@
 
     <!-- Pagination -->
     <div class="flex items-center justify-between pt-4 mt-4 border-t border-gray-100 text-xs text-[#64748b]">
-        <p id="paginationInfo">Menampilkan <span class="font-semibold text-[#1e293b]">1–6</span> dari <span class="font-semibold text-[#1e293b]">214</span> baris data</p>
-        <div class="flex items-center gap-1.5" id="paginationButtons">
-            <button onclick="changePage(1)" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all">
-                <i class="bi bi-chevron-left text-[10px]"></i>
-            </button>
-            <button onclick="changePage(1)" class="page-num-btn w-8 h-8 rounded-full bg-[#554fed] text-white font-semibold flex items-center justify-center shadow-sm">1</button>
-            <button onclick="changePage(2)" class="page-num-btn w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">2</button>
-            <button onclick="changePage(3)" class="page-num-btn w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">3</button>
-            <span class="px-1 text-gray-400">...</span>
-            <button onclick="changePage(12)" class="page-num-btn w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">12</button>
-            <button onclick="changePage(2)" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all">
-                <i class="bi bi-chevron-right text-[10px]"></i>
-            </button>
-        </div>
+        <p id="paginationInfo">Menampilkan <span class="font-semibold text-[#1e293b]">0</span> dari <span class="font-semibold text-[#1e293b]">0</span> baris data</p>
+        <div class="flex items-center gap-1.5" id="paginationButtons"></div>
     </div>
 </div>
 
@@ -347,7 +345,13 @@
 const reportDatabase = @json($reportDatasets);
 
 let currentTab = 'buku';
-let currentPeriod = 'bulan_ini';
+let currentReportPage = 1;
+const reportPerPage = 10;
+const reportMonthNames = {
+    '01': 'Januari', '02': 'Februari', '03': 'Maret', '04': 'April',
+    '05': 'Mei', '06': 'Juni', '07': 'Juli', '08': 'Agustus',
+    '09': 'September', '10': 'Oktober', '11': 'November', '12': 'Desember'
+};
 
 // Initial render: default ke Laporan Buku agar berurutan dari kiri
 document.addEventListener('DOMContentLoaded', () => {
@@ -423,11 +427,109 @@ function renderReportView(tabKey) {
         </tr>
     `;
 
-    // Update Table Rows
-    renderTableRows(data.rows, tabKey);
+    // Update Table Rows & Pagination
+    currentReportPage = 1;
+    renderFilteredReportPage(tabKey);
+}
 
-    // Update Pagination info
-    document.getElementById('paginationInfo').innerHTML = `Menampilkan <span class="font-semibold text-[#1e293b]">1–${data.rows.length}</span> dari <span class="font-semibold text-[#1e293b]">${data.metrics[0].val.replace(/\D/g, '') || '100+'}</span> baris data`;
+function getFilteredReportRows(tabKey) {
+    const data = reportDatabase[tabKey];
+    if (!data) return [];
+    const month = document.getElementById('reportMonthFilter')?.value || 'all';
+    const year = document.getElementById('reportYearFilter')?.value || 'all';
+    const statusVal = (document.getElementById('filterStatusSelect')?.value || 'all').toLowerCase();
+    const katVal = (document.getElementById('filterKategoriSelect')?.value || 'all').toLowerCase();
+
+    return data.rows.filter(r => {
+        const d = r.date_raw || '';
+        const rYear = d ? d.slice(0, 4) : '';
+        const rMonth = d ? d.slice(5, 7) : '';
+
+        if (month !== 'all' && rMonth && rMonth !== month) return false;
+        if (month !== 'all' && !rMonth) return false;
+        if (year !== 'all' && rYear && rYear !== year) return false;
+        if (year !== 'all' && !rYear) return false;
+
+        if (statusVal !== 'all') {
+            const rowStatus = (r.status || '').toLowerCase();
+            if (!rowStatus.includes(statusVal)) return false;
+        }
+        if (katVal !== 'all') {
+            const hay = `${r.col3 || ''} ${r.col4 || ''} ${r.col5 || ''} ${r.cat || ''}`.toLowerCase();
+            if (!hay.includes(katVal)) return false;
+        }
+        return true;
+    });
+}
+
+function renderFilteredReportPage(tabKey) {
+    const filtered = getFilteredReportRows(tabKey);
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / reportPerPage));
+    if (currentReportPage > totalPages) currentReportPage = totalPages;
+
+    const start = (currentReportPage - 1) * reportPerPage;
+    const end = Math.min(start + reportPerPage, total);
+    const pageRows = filtered.slice(start, end);
+
+    renderTableRows(pageRows, tabKey);
+
+    const rangeText = total === 0 ? '0' : `${start + 1}–${end}`;
+    document.getElementById('paginationInfo').innerHTML = `Menampilkan <span class="font-semibold text-[#1e293b]">${rangeText}</span> dari <span class="font-semibold text-[#1e293b]">${total}</span> baris data`;
+    renderReportPaginationButtons(totalPages);
+}
+
+function renderReportPaginationButtons(totalPages) {
+    const container = document.getElementById('paginationButtons');
+    if (!container) return;
+    container.innerHTML = '';
+
+    const pages = [];
+    if (totalPages <= 5) {
+        for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+        pages.push(1);
+        if (currentReportPage > 3) pages.push('...');
+        for (let i = Math.max(2, currentReportPage - 1); i <= Math.min(totalPages - 1, currentReportPage + 1); i++) {
+            pages.push(i);
+        }
+        if (currentReportPage < totalPages - 2) pages.push('...');
+        pages.push(totalPages);
+    }
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.disabled = currentReportPage === 1;
+    prevBtn.className = `w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center transition-all ${currentReportPage === 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-500 hover:bg-gray-50'}`;
+    prevBtn.innerHTML = '<i class="bi bi-chevron-left text-[10px]"></i>';
+    prevBtn.onclick = () => changePage(currentReportPage - 1);
+    container.appendChild(prevBtn);
+
+    pages.forEach(p => {
+        if (p === '...') {
+            const span = document.createElement('span');
+            span.className = 'px-1 text-gray-400';
+            span.textContent = '...';
+            container.appendChild(span);
+        } else {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = p;
+            btn.className = p === currentReportPage
+                ? 'page-num-btn w-8 h-8 rounded-full bg-[#554fed] text-white font-semibold flex items-center justify-center shadow-sm'
+                : 'page-num-btn w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium';
+            btn.onclick = () => changePage(p);
+            container.appendChild(btn);
+        }
+    });
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.disabled = currentReportPage === totalPages;
+    nextBtn.className = `w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center transition-all ${currentReportPage === totalPages ? 'text-gray-300 cursor-not-allowed' : 'text-gray-500 hover:bg-gray-50'}`;
+    nextBtn.innerHTML = '<i class="bi bi-chevron-right text-[10px]"></i>';
+    nextBtn.onclick = () => changePage(currentReportPage + 1);
+    container.appendChild(nextBtn);
 }
 
 function renderTableRows(rows, tabKey) {
@@ -503,55 +605,27 @@ function getStatusBadge(status, extraText) {
 }
 
 // Period handling
-function setPeriod(key, btn) {
-    currentPeriod = key;
-    document.querySelectorAll('.period-btn').forEach(b => {
-        b.className = "period-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#f8fafc] text-gray-600 hover:bg-gray-100 transition-all";
-    });
-    btn.className = "period-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#554fed] text-white shadow-sm transition-all";
-
-    const display = document.getElementById('dateRangeDisplay');
-    if (key === 'hari_ini') {
-        display.innerText = "21 Nov 2026 (Hari ini)";
-    } else if (key === 'bulan_ini') {
-        display.innerText = "01 Okt 2026 – 31 Okt 2026";
-    } else if (key === '3_bulan') {
-        display.innerText = "01 Agu 2026 – 31 Okt 2026";
-    } else if (key === 'tahun_ini') {
-        display.innerText = "01 Jan 2026 – 31 Des 2026";
-    } else {
-        const custom = prompt("Masukkan rentang tanggal kustom (cth: 01 Sep 2026 - 15 Okt 2026):", "01 Sep 2026 – 15 Okt 2026");
-        if (custom) display.innerText = custom;
-    }
-
-    // Refresh view title
-    renderReportView(currentTab);
-    if (window.showToast) {
-        window.showToast(`Periode laporan diset ke: ${display.innerText}`, 'info');
-    }
+function onReportPeriodChange() {
+    document.getElementById('previewTitle').innerText = `${reportDatabase[currentTab].title} (${getPeriodString()})`;
+    currentReportPage = 1;
+    renderFilteredReportPage(currentTab);
 }
 
 function getPeriodString() {
-    return document.getElementById('dateRangeDisplay') ? document.getElementById('dateRangeDisplay').innerText : 'Oktober 2026';
+    const m = document.getElementById('reportMonthFilter')?.value || 'all';
+    const y = document.getElementById('reportYearFilter')?.value || 'all';
+    const mText = m === 'all' ? 'Semua Bulan' : (reportMonthNames[m] || m);
+    const yText = y === 'all' ? 'Semua Tahun' : y;
+    return `${mText} ${yText}`;
 }
 
-// Filter button with loading simulation
+// Filter button
 function applyReportFilter() {
-    const btn = document.getElementById('btnApplyFilter');
-    const txt = document.getElementById('applyFilterText');
-    const originalText = txt.innerText;
-
-    btn.disabled = true;
-    txt.innerText = 'Memuat...';
-
-    setTimeout(() => {
-        btn.disabled = false;
-        txt.innerText = originalText;
-        renderReportView(currentTab);
-        if (window.showToast) {
-            window.showToast('Laporan berhasil disaring berdasarkan parameter pilihan.', 'success');
-        }
-    }, 400);
+    currentReportPage = 1;
+    renderFilteredReportPage(currentTab);
+    if (window.showToast) {
+        window.showToast('Laporan berhasil disaring berdasarkan parameter pilihan.', 'success');
+    }
 }
 
 // PDF Export Modal
@@ -609,16 +683,9 @@ function exportReportExcel() {
 
 // Interactive Pagination
 function changePage(num) {
-    document.querySelectorAll('.page-num-btn').forEach(btn => {
-        if (btn.innerText == num) {
-            btn.className = "page-num-btn w-8 h-8 rounded-full bg-[#554fed] text-white font-semibold flex items-center justify-center shadow-sm";
-        } else {
-            btn.className = "page-num-btn w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium";
-        }
-    });
-    if (window.showToast) {
-        window.showToast(`Menampilkan halaman ${num}`, 'info');
-    }
+    if (num < 1) return;
+    currentReportPage = num;
+    renderFilteredReportPage(currentTab);
 }
 </script>
 @endsection

@@ -57,6 +57,7 @@ class PengembalianController extends Controller
                 'buku' => $pg->peminjaman->buku->judul ?? '-',
                 'cover' => $pg->peminjaman->buku->cover_image ?: 'images/book-bumi-manusia.png',
                 'tgl_kembali' => $pg->tgl_dikembalikan ? $pg->tgl_dikembalikan->format('d M Y') : '-',
+                'tgl_kembali_raw' => $pg->tgl_dikembalikan ? $pg->tgl_dikembalikan->format('Y-m-d') : '',
                 'keterlambatan' => $pg->hari_terlambat > 0 ? "{$pg->hari_terlambat} hari terlambat" : 'Tepat Waktu (0 hari)',
                 'kondisi' => ucfirst(str_replace('_', ' ', $pg->kondisi_buku)),
                 'nominal' => 'Rp ' . number_format($pg->total_denda, 0, ',', '.'),

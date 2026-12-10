@@ -93,7 +93,7 @@
     </style>
     @stack('styles')
 </head>
-<body class="min-h-screen flex flex-col lg:flex-row p-3 sm:p-4 lg:p-6 gap-4 lg:gap-6 relative">
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row p-3 sm:p-4 lg:p-6 gap-4 lg:gap-6 relative">
 
     <!-- Mobile Header Trigger -->
     <div class="lg:hidden flex items-center justify-between bg-white px-5 py-3.5 rounded-2xl glass-card">
@@ -115,7 +115,7 @@
     <div id="sidebarBackdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/40 z-40 backdrop-blur-xs hidden lg:hidden transition-opacity"></div>
 
     <!-- SIDEBAR -->
-    <aside id="mainSidebar" class="fixed lg:static top-0 left-0 h-full lg:h-auto z-50 w-64 bg-white rounded-none lg:rounded-3xl p-5 flex flex-col justify-between shrink-0 glass-card -translate-x-full lg:translate-x-0 transition-transform duration-200 overflow-y-auto">
+    <aside id="mainSidebar" class="fixed lg:static top-0 left-0 h-full z-50 w-64 bg-white rounded-none lg:rounded-3xl p-5 flex flex-col justify-between shrink-0 glass-card -translate-x-full lg:translate-x-0 transition-transform duration-200 overflow-y-auto">
         <div>
             <!-- Logo Brand -->
             <div class="flex items-center justify-between px-2 py-2 mb-6">
@@ -200,22 +200,8 @@
             </nav>
         </div>
 
-        <!-- Bottom Settings & Profile (dengan Tombol Portal Penjaga & Anggota di atas Pengaturan) -->
+        <!-- Bottom Settings & Profile -->
         <div class="pt-4 space-y-1.5 border-t border-gray-100 mt-6 lg:mt-0">
-            <!-- Portal Penjaga (Sirkulasi Live) -->
-            <a href="{{ route('penjaga.portal') }}" 
-               class="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all text-[#64748b] hover:text-[#554fed] hover:bg-[#eff1fe]">
-                <i class="bi bi-box-arrow-up-right text-lg text-[#554fed]"></i>
-                <span class="flex items-center gap-2">Portal Penjaga <span class="text-[10px] bg-indigo-100 text-[#554fed] px-1.5 py-0.5 rounded-full font-bold">Live</span></span>
-            </a>
-
-            <!-- Portal Anggota (Live) -->
-            <a href="{{ route('anggota.portal') }}" 
-               class="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all text-[#64748b] hover:text-[#554fed] hover:bg-[#eff1fe]">
-                <i class="bi bi-box-arrow-up-right text-lg text-emerald-500"></i>
-                <span class="flex items-center gap-2">Portal Anggota <span class="text-[10px] bg-emerald-100 text-emerald-600 px-1.5 py-0.5 rounded-full font-bold">Live</span></span>
-            </a>
-
             <!-- Pengaturan Sistem -->
             <a href="{{ route('pengaturan.index') }}" 
                class="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all {{ request()->routeIs('pengaturan.*') ? 'nav-item-active font-semibold' : 'text-[#64748b] hover:text-[#1e293b] hover:bg-[#f8fafc]' }}">
@@ -231,7 +217,7 @@
     </aside>
 
     <!-- MAIN CONTENT WRAPPER -->
-    <main class="flex-1 flex flex-col min-w-0">
+    <main class="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-y-auto lg:pr-1">
         @yield('content')
     </main>
 
@@ -449,6 +435,98 @@
         }
 
         document.addEventListener('DOMContentLoaded', setupDropdowns);
+
+        // Reusable dynamic table paginator
+        window.createTablePaginator = function (opts) {
+            const perPage = opts.perPage || 8;
+            let currentPage = 1;
+
+            function getMatchedRows() {
+                const allRows = Array.from(document.querySelectorAll(opts.rowSelector));
+                return typeof opts.filterFn === 'function'
+                    ? allRows.filter(opts.filterFn)
+                    : allRows;
+            }
+
+            function render(resetPage) {
+                if (resetPage) currentPage = 1;
+                const allRows = Array.from(document.querySelectorAll(opts.rowSelector));
+                const matched = getMatchedRows();
+                const total = matched.length;
+                const totalPages = Math.max(1, Math.ceil(total / perPage));
+                if (currentPage > totalPages) currentPage = totalPages;
+
+                const start = (currentPage - 1) * perPage;
+                const end = Math.min(start + perPage, total);
+
+                allRows.forEach(r => r.style.display = 'none');
+                matched.slice(start, end).forEach(r => r.style.display = '');
+
+                if (opts.visibleCountId) {
+                    const el = document.getElementById(opts.visibleCountId);
+                    if (el) el.textContent = total === 0 ? '0' : `${start + 1}–${end}`;
+                }
+                if (opts.totalCountId) {
+                    const el = document.getElementById(opts.totalCountId);
+                    if (el) el.textContent = total;
+                }
+
+                const container = document.getElementById(opts.paginationId);
+                if (!container) return;
+
+                const pages = [];
+                if (totalPages <= 5) {
+                    for (let i = 1; i <= totalPages; i++) pages.push(i);
+                } else {
+                    pages.push(1);
+                    if (currentPage > 3) pages.push('...');
+                    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+                        pages.push(i);
+                    }
+                    if (currentPage < totalPages - 2) pages.push('...');
+                    pages.push(totalPages);
+                }
+
+                container.innerHTML = '';
+
+                const prevBtn = document.createElement('button');
+                prevBtn.type = 'button';
+                prevBtn.disabled = currentPage === 1;
+                prevBtn.className = `w-7 h-7 rounded-lg flex items-center justify-center font-bold transition-colors ${currentPage === 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-500 hover:bg-gray-100'}`;
+                prevBtn.innerHTML = '<i class="bi bi-chevron-left text-[10px]"></i>';
+                prevBtn.onclick = () => { if (currentPage > 1) { currentPage--; render(false); } };
+                container.appendChild(prevBtn);
+
+                pages.forEach(p => {
+                    if (p === '...') {
+                        const span = document.createElement('span');
+                        span.className = 'px-1 text-gray-400';
+                        span.textContent = '...';
+                        container.appendChild(span);
+                    } else {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.textContent = p;
+                        btn.className = p === currentPage
+                            ? 'w-7 h-7 rounded-lg bg-[#554fed] text-white font-bold flex items-center justify-center shadow-sm'
+                            : 'w-7 h-7 rounded-lg text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold transition-colors';
+                        btn.onclick = () => { currentPage = p; render(false); };
+                        container.appendChild(btn);
+                    }
+                });
+
+                const nextBtn = document.createElement('button');
+                nextBtn.type = 'button';
+                nextBtn.disabled = currentPage === totalPages;
+                nextBtn.className = `w-7 h-7 rounded-lg flex items-center justify-center font-bold transition-colors ${currentPage === totalPages ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}`;
+                nextBtn.innerHTML = '<i class="bi bi-chevron-right text-[10px]"></i>';
+                nextBtn.onclick = () => { if (currentPage < totalPages) { currentPage++; render(false); } };
+                container.appendChild(nextBtn);
+            }
+
+            render(true);
+            return { refresh: (reset = true) => render(reset) };
+        };
     </script>
 
     @stack('scripts')

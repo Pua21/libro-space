@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Data Penjaga')
 
@@ -131,12 +131,12 @@
 <!-- MAIN GRID (Table & Quick Action) -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-6">
     
-    <!-- LEFT: Table (8 cols) -->
-    <div class="lg:col-span-8 bg-white rounded-3xl p-6 glass-card">
+    <!-- LEFT: Table (12 cols) -->
+    <div class="lg:col-span-12 bg-white rounded-3xl p-6 glass-card">
         <div class="flex items-center justify-between pb-4 mb-4 border-b border-gray-100">
             <div>
                 <h3 class="text-sm font-bold text-[#1e293b]">Daftar Akun Penjaga</h3>
-                <p class="text-[11px] text-[#64748b] mt-0.5">6 akun staf terdaftar dalam sistem perpustakaan</p>
+                <p class="text-[11px] text-[#64748b] mt-0.5">{{ count($penjagaList) }} akun staf terdaftar dalam sistem perpustakaan</p>
             </div>
             <select id="sortPenjagaSelect" onchange="sortPenjagaTable(this.value)" class="bg-[#f8fafc] border border-gray-100 text-xs rounded-full px-3 py-1.5 text-gray-700 focus:outline-none cursor-pointer">
                 <option value="terbaru">Urutkan: Terbaru Aktif</option>
@@ -158,8 +158,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-50">
                     @foreach($penjagaList as $idx => $penjaga)
-                    <tr onclick="selectPenjagaForReset(this)" 
-                        class="penjaga-row hover:bg-slate-50/80 cursor-pointer transition-colors {{ $idx == 0 ? 'bg-[#fcfaff]' : '' }}"
+                    <tr class="penjaga-row hover:bg-slate-50/80 transition-colors"
                         data-nama="{{ $penjaga['nama'] }}"
                         data-username="{{ $penjaga['username'] }}"
                         data-email="{{ $penjaga['email'] }}"
@@ -219,94 +218,8 @@
 
         <!-- Pagination -->
         <div class="flex items-center justify-between pt-4 mt-4 border-t border-gray-100 text-xs text-[#64748b]">
-            <p>Menampilkan <span class="font-semibold text-[#1e293b]" id="penjagaVisibleRange">1–6</span> dari <span class="font-semibold text-[#1e293b]" id="penjagaTotalCount">6</span> penjaga</p>
-            <div class="flex items-center gap-1.5">
-                <button class="w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 cursor-not-allowed">
-                    <i class="bi bi-chevron-left text-[10px]"></i>
-                </button>
-                <button class="w-7 h-7 rounded-full bg-[#554fed] text-white font-semibold flex items-center justify-center shadow-sm">1</button>
-                <button class="w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 cursor-not-allowed">
-                    <i class="bi bi-chevron-right text-[10px]"></i>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- RIGHT: Quick Action (Reset Password) (4 cols) -->
-    <div class="lg:col-span-4 bg-white rounded-3xl p-6 glass-card">
-        <div class="flex items-center gap-3 mb-3">
-            <div class="w-9 h-9 rounded-xl bg-[#fef3c7] text-[#d97706] flex items-center justify-center text-lg">
-                <i class="bi bi-key"></i>
-            </div>
-            <div>
-                <h3 class="text-sm font-bold text-[#1e293b]">Aksi Cepat</h3>
-                <p class="text-[11px] text-[#64748b]">Reset Password Penjaga</p>
-            </div>
-        </div>
-
-        <p class="text-xs text-[#64748b] leading-relaxed mb-4">
-            Buat kata sandi sementara yang aman untuk staf yang lupa akses login atau memerlukan pembaruan kredensial.
-        </p>
-
-        <!-- Selected User Box -->
-        <div class="flex items-center justify-between p-3 rounded-2xl bg-[#f8fafc] border border-gray-100 mb-4 transition-all duration-200" id="selectedPenjagaBox">
-            <div class="flex items-center gap-3">
-                <div class="relative w-9 h-9 shrink-0">
-                    <img id="resetAvatar" src="{{ asset('images/avatar-budi.png') }}" alt="Penjaga" class="w-9 h-9 rounded-full object-cover hidden" onerror="this.classList.add('hidden'); document.getElementById('resetAvatarInitial').classList.remove('hidden');">
-                    <div id="resetAvatarInitial" class="w-9 h-9 rounded-full bg-indigo-100 text-[#554fed] font-bold text-xs flex items-center justify-center border border-indigo-200 shrink-0">
-                        BS
-                    </div>
-                </div>
-                <div>
-                    <p id="resetNama" class="text-xs font-bold text-[#1e293b] leading-tight">Budi Santoso, S.Kom</p>
-                    <p id="resetUsername" class="text-[11px] text-[#64748b] font-mono">budi.s</p>
-                </div>
-            </div>
-            <span class="text-[10px] font-semibold text-[#554fed] bg-[#eef2ff] px-2.5 py-1 rounded-full">Dipilih</span>
-        </div>
-
-        <!-- Password Generator Input -->
-        <div class="mb-3">
-            <label class="block text-[11px] font-bold text-[#1e293b] mb-1.5">Kata Sandi Sementara (Acak & Aman)</label>
-            <div class="relative">
-                <input type="text" 
-                       id="tempPasswordInput"
-                       value="Perpus#2025!K9mZ" 
-                       readonly
-                       class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-[#1e293b] pr-10 focus:outline-none">
-                <button onclick="copyTempPassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#554fed] transition-colors" title="Salin Password">
-                    <i class="bi bi-copy text-sm"></i>
-                </button>
-            </div>
-            <p class="flex items-center gap-1.5 text-[10px] text-[#10b981] font-semibold mt-1.5">
-                <i class="bi bi-check-circle-fill"></i> Tingkat keamanan: Sangat Kuat (16 Karakter)
-            </p>
-        </div>
-
-        <!-- Notification Checkbox -->
-        <div class="flex items-start gap-2.5 p-3 rounded-2xl bg-[#f8fafc] border border-gray-100 mb-4">
-            <input type="checkbox" checked id="notifyEmail" class="mt-0.5 rounded text-[#554fed] focus:ring-[#554fed]">
-            <label for="notifyEmail" class="text-xs text-[#1e293b] leading-snug cursor-pointer">
-                <span class="font-semibold block">Kirim notifikasi ke email penjaga</span>
-                <span id="resetEmailNotifyDesc" class="text-[11px] text-[#64748b]">Kredensial baru akan otomatis dikirimkan ke budi.santoso@perpustakaan.go.id</span>
-            </label>
-        </div>
-
-        <!-- Alert note -->
-        <div class="p-3 rounded-2xl bg-[#fffbeb] border border-[#fef3c7] text-[#92400e] text-[11px] flex items-start gap-2 mb-5">
-            <i class="bi bi-info-circle-fill text-amber-500 mt-0.5 text-xs"></i>
-            <p>Penjaga diwajibkan mengganti kata sandi sementara ini saat login pertama kali ke sistem.</p>
-        </div>
-
-        <!-- Buttons -->
-        <div class="flex items-center gap-2">
-            <button onclick="handleExecuteResetPassword()" id="btnResetPassword" class="flex-1 bg-[#554fed] hover:bg-[#4338ca] text-white text-xs font-bold py-2.5 rounded-full flex items-center justify-center gap-1.5 shadow-md shadow-indigo-500/20 transition-all">
-                <i class="bi bi-arrow-repeat"></i>
-                <span>Reset Password</span>
-            </button>
-            <button onclick="regenerateRandomPassword()" class="px-5 py-2.5 rounded-full border border-gray-200 text-xs font-semibold text-[#64748b] hover:bg-gray-50 transition-all">
-                Batal
-            </button>
+            <p>Menampilkan <span class="font-semibold text-[#1e293b]" id="penjagaVisibleRange">0</span> dari <span class="font-semibold text-[#1e293b]" id="penjagaTotalCount">{{ count($penjagaList) }}</span> penjaga</p>
+            <div id="penjagaPagination" class="flex items-center gap-1.5"></div>
         </div>
     </div>
 
@@ -387,34 +300,38 @@
 <script>
     let activePenjagaEmail = "budi.santoso@perpustakaan.go.id";
 
-    function liveFilterPenjaga() {
-        const query = (document.getElementById('filterPenjagaInput')?.value || document.getElementById('globalPenjagaSearch')?.value || '').toLowerCase();
-        const role = (document.getElementById('filterPenjagaRole')?.value || '').toLowerCase();
-        const status = (document.getElementById('filterPenjagaStatus')?.value || '').toLowerCase();
+    let penjagaPaginator = null;
 
-        const rows = document.querySelectorAll('.penjaga-row');
-        let count = 0;
+    document.addEventListener('DOMContentLoaded', function () {
+        penjagaPaginator = window.createTablePaginator({
+            rowSelector: '.penjaga-row',
+            paginationId: 'penjagaPagination',
+            visibleCountId: 'penjagaVisibleRange',
+            totalCountId: 'penjagaTotalCount',
+            perPage: 10,
+            filterFn: function (row) {
+                const query = (document.getElementById('filterPenjagaInput')?.value || document.getElementById('globalPenjagaSearch')?.value || '').toLowerCase();
+                const role = (document.getElementById('filterPenjagaRole')?.value || '').toLowerCase();
+                const status = (document.getElementById('filterPenjagaStatus')?.value || '').toLowerCase();
 
-        rows.forEach(row => {
-            const nama = (row.getAttribute('data-nama') || '').toLowerCase();
-            const username = (row.getAttribute('data-username') || '').toLowerCase();
-            const email = (row.getAttribute('data-email') || '').toLowerCase();
-            const rRole = (row.getAttribute('data-role') || '').toLowerCase();
-            const rStatus = (row.getAttribute('data-status') || '').toLowerCase();
+                const nama = (row.getAttribute('data-nama') || '').toLowerCase();
+                const username = (row.getAttribute('data-username') || '').toLowerCase();
+                const email = (row.getAttribute('data-email') || '').toLowerCase();
+                const rRole = (row.getAttribute('data-role') || '').toLowerCase();
+                const rStatus = (row.getAttribute('data-status') || '').toLowerCase();
 
-            const matchQuery = nama.includes(query) || username.includes(query) || email.includes(query);
-            const matchRole = !role || rRole.includes(role);
-            const matchStatus = !status || rStatus.includes(status);
-
-            if (matchQuery && matchRole && matchStatus) {
-                row.style.display = '';
-                count++;
-            } else {
-                row.style.display = 'none';
+                const matchQuery = nama.includes(query) || username.includes(query) || email.includes(query);
+                const matchRole = !role || rRole.includes(role);
+                const matchStatus = !status || rStatus.includes(status);
+                return matchQuery && matchRole && matchStatus;
             }
         });
+    });
 
-        document.getElementById('penjagaVisibleRange').textContent = `1–${count}`;
+    function liveFilterPenjaga() {
+        if (penjagaPaginator) {
+            penjagaPaginator.refresh(true);
+        }
     }
 
     function resetPenjagaFilters() {

@@ -176,20 +176,8 @@
 
             <!-- Pagination Footer -->
             <div class="flex flex-wrap items-center justify-between gap-4 mt-6 pt-4 border-t border-gray-100 text-xs text-[#64748b]">
-                <p>Menampilkan <span class="font-semibold text-[#1e293b]" id="anggotaVisibleRange">1–6</span> dari <span class="font-semibold text-[#1e293b]" id="anggotaTotalNum">342</span> anggota</p>
-                <div class="flex items-center gap-1.5">
-                    <button onclick="showToast('Halaman sebelumnya.');" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all">
-                        <i class="bi bi-chevron-left text-[10px]"></i>
-                    </button>
-                    <button class="w-8 h-8 rounded-full bg-[#554fed] text-white font-semibold flex items-center justify-center shadow-sm">1</button>
-                    <button onclick="showToast('Membuka halaman 2...');" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">2</button>
-                    <button onclick="showToast('Membuka halaman 3...');" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">3</button>
-                    <span class="px-1 text-gray-400">...</span>
-                    <button class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">57</button>
-                    <button onclick="showToast('Halaman berikutnya.');" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all">
-                        <i class="bi bi-chevron-right text-[10px]"></i>
-                    </button>
-                </div>
+                <p>Menampilkan <span class="font-semibold text-[#1e293b]" id="anggotaVisibleRange">0</span> dari <span class="font-semibold text-[#1e293b]" id="anggotaTotalNum">{{ count($anggota) }}</span> anggota</p>
+                <div id="anggotaPagination" class="flex items-center gap-1.5"></div>
             </div>
         </div>
 
@@ -382,33 +370,37 @@
 
 @push('scripts')
 <script>
-    function liveFilterAnggota() {
-        const query = (document.getElementById('filterAnggotaInput')?.value || document.getElementById('globalAnggotaSearch')?.value || '').toLowerCase();
-        const status = (document.getElementById('filterAnggotaStatus')?.value || '').toLowerCase();
-        const jurusan = (document.getElementById('filterAnggotaJurusan')?.value || '').toLowerCase();
+    let anggotaPaginator = null;
 
-        const rows = document.querySelectorAll('.anggota-row');
-        let count = 0;
+    document.addEventListener('DOMContentLoaded', function () {
+        anggotaPaginator = window.createTablePaginator({
+            rowSelector: '.anggota-row',
+            paginationId: 'anggotaPagination',
+            visibleCountId: 'anggotaVisibleRange',
+            totalCountId: 'anggotaTotalNum',
+            perPage: 10,
+            filterFn: function (row) {
+                const query = (document.getElementById('filterAnggotaInput')?.value || document.getElementById('globalAnggotaSearch')?.value || '').toLowerCase();
+                const status = (document.getElementById('filterAnggotaStatus')?.value || '').toLowerCase();
+                const jurusan = (document.getElementById('filterAnggotaJurusan')?.value || '').toLowerCase();
 
-        rows.forEach(row => {
-            const nama = (row.getAttribute('data-nama') || '').toLowerCase();
-            const id = (row.getAttribute('data-id') || '').toLowerCase();
-            const rJurusan = (row.getAttribute('data-jurusan') || '').toLowerCase();
-            const rStatus = (row.getAttribute('data-status') || '').toLowerCase();
+                const nama = (row.getAttribute('data-nama') || '').toLowerCase();
+                const id = (row.getAttribute('data-id') || '').toLowerCase();
+                const rJurusan = (row.getAttribute('data-jurusan') || '').toLowerCase();
+                const rStatus = (row.getAttribute('data-status') || '').toLowerCase();
 
-            const matchQuery = nama.includes(query) || id.includes(query) || rJurusan.includes(query);
-            const matchStatus = !status || rStatus.includes(status);
-            const matchJurusan = !jurusan || rJurusan.includes(jurusan);
-
-            if (matchQuery && matchStatus && matchJurusan) {
-                row.style.display = '';
-                count++;
-            } else {
-                row.style.display = 'none';
+                const matchQuery = nama.includes(query) || id.includes(query) || rJurusan.includes(query);
+                const matchStatus = !status || rStatus.includes(status);
+                const matchJurusan = !jurusan || rJurusan.includes(jurusan);
+                return matchQuery && matchStatus && matchJurusan;
             }
         });
+    });
 
-        document.getElementById('anggotaVisibleRange').textContent = `1–${count}`;
+    function liveFilterAnggota() {
+        if (anggotaPaginator) {
+            anggotaPaginator.refresh(true);
+        }
     }
 
     function selectAnggotaForPreview(row) {

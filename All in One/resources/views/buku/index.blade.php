@@ -206,23 +206,8 @@
     </div>
 
     <!-- Table Footer / Pagination -->
-    <div class="flex flex-wrap items-center justify-between gap-4 pt-6 mt-4 border-t border-gray-100 text-xs">
-        <p class="text-[#64748b]">
-            Menampilkan <span class="font-bold text-[#1e293b]" id="booksVisibleCount">1–6</span> dari <span class="font-bold text-[#1e293b]" id="booksTotalCount">{{ $totalBuku }}</span> buku
-        </p>
-        <div class="flex items-center gap-1.5">
-            <button onclick="showToast('Halaman sebelumnya.');" class="w-7 h-7 rounded-lg text-gray-400 hover:bg-gray-100 flex items-center justify-center font-bold">
-                <i class="bi bi-chevron-left text-[10px]"></i>
-            </button>
-            <button class="w-7 h-7 rounded-lg bg-[#554fed] text-white font-bold flex items-center justify-center shadow-sm">1</button>
-            <button onclick="showToast('Membuka halaman 2...');" class="w-7 h-7 rounded-lg text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold">2</button>
-            <button onclick="showToast('Membuka halaman 3...');" class="w-7 h-7 rounded-lg text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold">3</button>
-            <span class="px-1 text-gray-400">...</span>
-            <button class="w-7 h-7 rounded-lg text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold">209</button>
-            <button onclick="showToast('Halaman berikutnya.');" class="w-7 h-7 rounded-lg text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold">
-                <i class="bi bi-chevron-right text-[10px]"></i>
-            </button>
-        </div>
+    <div class="flex flex-wrap items-center justify-end gap-4 pt-6 mt-4 border-t border-gray-100 text-xs">
+        <div id="booksPagination" class="flex items-center gap-1.5"></div>
     </div>
 </div>
 
@@ -421,35 +406,36 @@
 @push('scripts')
 <script>
     let activeEditingRow = null;
+    let booksPaginator = null;
 
-    function liveFilterBooks() {
-        const query = (document.getElementById('bookSearchInput')?.value || document.getElementById('globalBookSearch')?.value || '').toLowerCase();
-        const cat = document.getElementById('bookCategoryFilter').value.toLowerCase();
-        const status = document.getElementById('bookStatusFilter').value.toLowerCase();
+    document.addEventListener('DOMContentLoaded', function () {
+        booksPaginator = window.createTablePaginator({
+            rowSelector: '.book-row',
+            paginationId: 'booksPagination',
+            perPage: 10,
+            filterFn: function (row) {
+                const query = (document.getElementById('bookSearchInput')?.value || document.getElementById('globalBookSearch')?.value || '').toLowerCase();
+                const cat = (document.getElementById('bookCategoryFilter')?.value || '').toLowerCase();
+                const status = (document.getElementById('bookStatusFilter')?.value || '').toLowerCase();
 
-        const rows = document.querySelectorAll('.book-row');
-        let visibleCount = 0;
+                const judul = (row.getAttribute('data-judul') || '').toLowerCase();
+                const pengarang = (row.getAttribute('data-pengarang') || '').toLowerCase();
+                const kode = (row.getAttribute('data-kode') || '').toLowerCase();
+                const rCat = (row.getAttribute('data-kategori') || '').toLowerCase();
+                const rStatus = (row.getAttribute('data-status') || '').toLowerCase();
 
-        rows.forEach(row => {
-            const judul = row.getAttribute('data-judul').toLowerCase();
-            const pengarang = row.getAttribute('data-pengarang').toLowerCase();
-            const kode = row.getAttribute('data-kode').toLowerCase();
-            const rCat = row.getAttribute('data-kategori').toLowerCase();
-            const rStatus = row.getAttribute('data-status').toLowerCase();
-
-            const matchQuery = judul.includes(query) || pengarang.includes(query) || kode.includes(query);
-            const matchCat = !cat || rCat.includes(cat);
-            const matchStatus = !status || rStatus.includes(status);
-
-            if (matchQuery && matchCat && matchStatus) {
-                row.style.display = '';
-                visibleCount++;
-            } else {
-                row.style.display = 'none';
+                const matchQuery = judul.includes(query) || pengarang.includes(query) || kode.includes(query);
+                const matchCat = !cat || rCat.includes(cat);
+                const matchStatus = !status || rStatus.includes(status);
+                return matchQuery && matchCat && matchStatus;
             }
         });
+    });
 
-        document.getElementById('booksVisibleCount').textContent = `1–${visibleCount}`;
+    function liveFilterBooks() {
+        if (booksPaginator) {
+            booksPaginator.refresh(true);
+        }
     }
 
     function viewBookDetail(btn) {

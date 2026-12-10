@@ -52,6 +52,7 @@ class LaporanController extends Controller
                     'col5' => $b->rak->kode_rak ?? '-',
                     'col6' => "{$b->stok_tersedia} / {$b->total_stok} Eksemplar",
                     'status' => $b->stok_tersedia > 0 ? 'Tersedia' : 'Dipinjam Penuh',
+                    'date_raw' => $b->created_at ? $b->created_at->format('Y-m-d') : '',
                 ])->toArray(),
             ],
             'anggota' => [
@@ -76,6 +77,7 @@ class LaporanController extends Controller
                     'col5' => $m->tgl_registrasi ? $m->tgl_registrasi->format('d M Y') : '-',
                     'col6' => $m->peminjaman->whereIn('status', ['dipinjam', 'terlambat'])->count() . ' Buku Aktif',
                     'status' => ucfirst($m->user->status ?? 'aktif'),
+                    'date_raw' => $m->tgl_registrasi ? $m->tgl_registrasi->format('Y-m-d') : '',
                 ])->toArray(),
             ],
             'peminjaman' => [
@@ -109,6 +111,7 @@ class LaporanController extends Controller
                         'status' => $l->status === 'kembali' ? 'Selesai' : ucfirst($l->status),
                         'petugas' => $l->petugas->name ?? '-',
                         'cat' => $l->buku->kategori->nama_kategori ?? 'Umum',
+                        'date_raw' => $l->tgl_pinjam ? $l->tgl_pinjam->format('Y-m-d') : '',
                     ];
                 })->toArray(),
             ],
@@ -134,6 +137,7 @@ class LaporanController extends Controller
                     'col5' => ucfirst(str_replace('_', ' ', $r->kondisi_buku)),
                     'col6' => 'Rp ' . number_format($r->total_denda, 0, ',', '.'),
                     'status' => ucfirst(str_replace('_', ' ', $r->kondisi_buku)),
+                    'date_raw' => $r->tgl_dikembalikan ? $r->tgl_dikembalikan->format('Y-m-d') : '',
                 ])->toArray(),
             ],
             'denda' => [
@@ -158,6 +162,7 @@ class LaporanController extends Controller
                     'col5' => ucfirst(str_replace('_', ' ', $f->metode_bayar ?? 'tunai')),
                     'col6' => ucfirst($f->status_bayar),
                     'status' => ucfirst($f->status_bayar),
+                    'date_raw' => $f->created_at ? $f->created_at->format('Y-m-d') : '',
                 ])->toArray(),
             ],
         ];

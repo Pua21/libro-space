@@ -53,7 +53,13 @@ class MasterController extends Controller
             ];
         })->toArray();
 
-        $totalItems = count($kategori) + count($pengarang) + count($penerbit) + count($rak);
+        $tabMap = [
+            'kategori' => $kategori,
+            'pengarang' => $pengarang,
+            'penerbit' => $penerbit,
+            'rak' => $rak,
+        ];
+        $totalItems = count($tabMap[$tab] ?? $kategori);
 
         return view('master.index', compact('tab', 'kategori', 'pengarang', 'penerbit', 'rak', 'totalItems'));
     }

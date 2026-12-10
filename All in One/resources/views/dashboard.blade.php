@@ -142,18 +142,29 @@
             </div>
             <div class="flex items-center gap-2.5">
                 <div class="relative">
-                    <select id="chartPeriodSelect" onchange="updateBorrowChart(this.value)" class="appearance-none bg-[#f8fafc] border border-gray-200 text-xs font-semibold text-[#1e293b] rounded-full pl-3.5 pr-8 py-2 focus:outline-none cursor-pointer">
-                        <option value="2024">Januari – Desember 2024</option>
-                        <option value="2023">Januari – Desember 2023</option>
-                        <option value="sem1">Semester 1 (Jan - Jun)</option>
-                        <option value="sem2">Semester 2 (Jul - Des)</option>
+                    <select id="chartMonthSelect" onchange="updateBorrowChart()" class="appearance-none bg-[#f8fafc] border border-gray-200 text-xs font-semibold text-[#1e293b] rounded-full pl-3.5 pr-8 py-2 focus:outline-none cursor-pointer">
+                        <option value="all">Semua Bulan</option>
+                        <option value="1">Januari</option>
+                        <option value="2">Februari</option>
+                        <option value="3">Maret</option>
+                        <option value="4">April</option>
+                        <option value="5">Mei</option>
+                        <option value="6">Juni</option>
+                        <option value="7">Juli</option>
+                        <option value="8">Agustus</option>
+                        <option value="9">September</option>
+                        <option value="10">Oktober</option>
+                        <option value="11">November</option>
+                        <option value="12">Desember</option>
                     </select>
                     <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none"></i>
                 </div>
-                <button onclick="exportChartData()" class="flex items-center gap-1.5 bg-[#f8fafc] hover:bg-gray-100 border border-gray-200 text-xs font-semibold text-[#1e293b] rounded-full px-3.5 py-2 transition-all">
-                    <i class="bi bi-download text-xs text-gray-500"></i>
-                    <span>Ekspor</span>
-                </button>
+                <div class="relative">
+                    <select id="chartYearSelect" onchange="updateBorrowChart()" class="appearance-none bg-[#f8fafc] border border-gray-200 text-xs font-semibold text-[#1e293b] rounded-full pl-3.5 pr-8 py-2 focus:outline-none cursor-pointer">
+                        <option value="2026" selected>2026</option>
+                    </select>
+                    <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none"></i>
+                </div>
             </div>
         </div>
 
@@ -371,16 +382,6 @@
             </tbody>
         </table>
     </div>
-
-    <!-- Table Pagination Footer -->
-    <div class="flex flex-wrap items-center justify-between gap-4 pt-5 mt-4 border-t border-gray-100 text-xs">
-        <p class="text-[#64748b]">Menampilkan <span class="font-bold text-[#1e293b]" id="displayedRowCount">4</span> dari <span class="font-bold text-[#1e293b]">87</span> transaksi aktif hari ini</p>
-        <div class="flex items-center gap-1.5">
-            <button onclick="showToast('Halaman sebelumnya');" class="px-3 py-1.5 rounded-lg text-gray-400 hover:bg-gray-100 transition-colors font-medium">← Sebelumnya</button>
-            <button class="w-7 h-7 rounded-lg bg-[#554fed] text-white font-bold flex items-center justify-center shadow-sm">1</button>
-            <button onclick="showToast('Membuka halaman 2...');" class="px-3 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors font-medium">Selanjutnya →</button>
-        </div>
-    </div>
 </div>
 
 <!-- MODAL TAMBAH TRANSAKSI -->
@@ -517,53 +518,57 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     let myBorrowChart = null;
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const fullMonthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const monthlyCounts2026 = @json($monthlyCounts2026);
+    const monthlyReturned2026 = @json($monthlyReturned2026);
 
-    const chartDatasets = {
-        '2024': {
-            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
-            data: [80, 102, 115, 120, 155, 138, 145, 170, 160, 210, 165, 185],
-            peak: '210 Buku',
-            rata: '148 buku',
-            puncak: '210 buku (Okt)',
-            tingkat: '94.8% tepat waktu'
-        },
-        '2023': {
-            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
-            data: [65, 88, 95, 110, 120, 130, 125, 140, 150, 175, 160, 170],
-            peak: '175 Buku',
-            rata: '127 buku',
-            puncak: '175 buku (Okt)',
-            tingkat: '92.1% tepat waktu'
-        },
-        'sem1': {
-            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
-            data: [80, 102, 115, 120, 155, 138],
-            peak: '155 Buku',
-            rata: '118 buku',
-            puncak: '155 buku (Mei)',
-            tingkat: '95.2% tepat waktu'
-        },
-        'sem2': {
-            labels: ['Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
-            data: [145, 170, 160, 210, 165, 185],
-            peak: '210 Buku',
-            rata: '172 buku',
-            puncak: '210 buku (Okt)',
-            tingkat: '94.4% tepat waktu'
+    function getChartConfig(monthVal) {
+        if (monthVal === 'all') {
+            const total = monthlyCounts2026.reduce((a, b) => a + b, 0);
+            const returned = monthlyReturned2026.reduce((a, b) => a + b, 0);
+            const maxVal = Math.max(...monthlyCounts2026, 0);
+            const maxIdx = monthlyCounts2026.indexOf(maxVal);
+            const rata = Math.round(total / 12);
+            const tingkat = total > 0 ? ((returned / total) * 100).toFixed(1) : '100.0';
+            return {
+                labels: monthNames,
+                data: monthlyCounts2026,
+                peak: `${maxVal} Buku`,
+                rata: `${rata} buku`,
+                puncak: maxVal > 0 ? `${maxVal} buku (${monthNames[maxIdx]})` : '0 buku',
+                tingkat: `${tingkat}% selesai`
+            };
         }
-    };
+        const mIdx = parseInt(monthVal, 10) - 1;
+        const val = monthlyCounts2026[mIdx] ?? 0;
+        const ret = monthlyReturned2026[mIdx] ?? 0;
+        const tingkat = val > 0 ? ((ret / val) * 100).toFixed(1) : '100.0';
+        return {
+            labels: [fullMonthNames[mIdx]],
+            data: [val],
+            peak: `${val} Buku`,
+            rata: `${val} buku`,
+            puncak: `${val} buku (${monthNames[mIdx]})`,
+            tingkat: `${tingkat}% selesai`
+        };
+    }
 
     document.addEventListener('DOMContentLoaded', function () {
-        initBorrowChart('2024');
+        initBorrowChart('all');
     });
 
-    function initBorrowChart(period) {
+    function initBorrowChart(monthVal) {
         const ctx = document.getElementById('borrowChart').getContext('2d');
         const gradient = ctx.createLinearGradient(0, 0, 0, 260);
         gradient.addColorStop(0, 'rgba(85, 79, 237, 0.28)');
         gradient.addColorStop(1, 'rgba(85, 79, 237, 0.00)');
 
-        const cfg = chartDatasets[period];
+        const cfg = getChartConfig(monthVal);
+        document.getElementById('chartStatRata').textContent = cfg.rata;
+        document.getElementById('chartStatPuncak').textContent = cfg.puncak;
+        document.getElementById('chartStatTingkat').textContent = cfg.tingkat;
+        document.getElementById('chartPeakBadge').textContent = cfg.peak;
 
         myBorrowChart = new Chart(ctx, {
             type: 'line',
@@ -613,16 +618,18 @@
                     },
                     y: {
                         display: false,
-                        min: 40,
-                        max: 240
+                        beginAtZero: true,
+                        suggestedMax: 10
                     }
                 }
             }
         });
     }
 
-    function updateBorrowChart(period) {
-        const cfg = chartDatasets[period];
+    function updateBorrowChart() {
+        const monthVal = document.getElementById('chartMonthSelect').value;
+        const yearVal = document.getElementById('chartYearSelect').value;
+        const cfg = getChartConfig(monthVal);
         if (!cfg || !myBorrowChart) return;
 
         myBorrowChart.data.labels = cfg.labels;
@@ -634,20 +641,8 @@
         document.getElementById('chartStatTingkat').textContent = cfg.tingkat;
         document.getElementById('chartPeakBadge').textContent = cfg.peak;
 
-        showToast(`Grafik diperbarui untuk periode ${period}!`, 'info');
-    }
-
-    function exportChartData() {
-        const csvContent = "data:text/csv;charset=utf-8,Bulan,Jumlah Peminjaman\n" + 
-            chartDatasets['2024'].labels.map((m, i) => `${m},${chartDatasets['2024'].data[i]}`).join("\n");
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", "tren_peminjaman_2024.csv");
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        showToast('Data peminjaman per bulan berhasil diekspor ke CSV!');
+        const label = monthVal === 'all' ? `Semua Bulan ${yearVal}` : `${fullMonthNames[parseInt(monthVal, 10) - 1]} ${yearVal}`;
+        showToast(`Grafik diperbarui untuk periode ${label}!`, 'info');
     }
 
     function togglePopularSort() {
@@ -670,18 +665,15 @@
     function filterDashboardTable() {
         const query = document.getElementById('dashboardSearchInput').value.toLowerCase();
         const rows = document.querySelectorAll('.dashboard-loan-row');
-        let count = 0;
         rows.forEach(row => {
             const member = row.querySelector('.loan-member-name')?.textContent.toLowerCase() || '';
             const book = row.querySelector('.loan-book-title')?.textContent.toLowerCase() || '';
             if (member.includes(query) || book.includes(query)) {
                 row.style.display = '';
-                count++;
             } else {
                 row.style.display = 'none';
             }
         });
-        document.getElementById('displayedRowCount').textContent = count;
     }
 
     // Modal Add Transaction

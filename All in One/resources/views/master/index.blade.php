@@ -173,18 +173,8 @@
 
         <!-- Table Pagination Footer -->
         <div class="flex flex-wrap items-center justify-between gap-4 pt-5 mt-4 border-t border-gray-100 text-xs">
-            <p class="text-[#64748b]">Menampilkan <span class="font-bold text-[#1e293b]" id="masterVisibleCount">1–6</span> dari <span class="font-bold text-[#1e293b]" id="masterTotalNum">{{ $totalItems }}</span> {{ $tab }}</p>
-            <div class="flex items-center gap-1.5">
-                <button onclick="showToast('Halaman sebelumnya.');" class="w-7 h-7 rounded-lg text-gray-400 hover:bg-gray-100 flex items-center justify-center font-bold">
-                    <i class="bi bi-chevron-left text-[10px]"></i>
-                </button>
-                <button class="w-7 h-7 rounded-lg bg-[#554fed] text-white font-bold flex items-center justify-center shadow-sm">1</button>
-                <button onclick="showToast('Membuka halaman 2...');" class="w-7 h-7 rounded-lg text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold">2</button>
-                <button onclick="showToast('Membuka halaman 3...');" class="w-7 h-7 rounded-lg text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold">3</button>
-                <button onclick="showToast('Halaman berikutnya.');" class="w-7 h-7 rounded-lg text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold">
-                    <i class="bi bi-chevron-right text-[10px]"></i>
-                </button>
-            </div>
+            <p class="text-[#64748b]">Menampilkan <span class="font-bold text-[#1e293b]" id="masterVisibleCount">{{ $totalItems > 0 ? '1–' . min(10, $totalItems) : '0' }}</span> dari <span class="font-bold text-[#1e293b]" id="masterTotalNum">{{ $totalItems }}</span> {{ $tab }}</p>
+            <div id="masterPagination" class="flex items-center gap-1.5"></div>
         </div>
     </div>
 
@@ -251,21 +241,29 @@
 <script>
     let activeEditingMasterRow = null;
     const currentTab = "{{ $tab }}";
+    let masterPaginator = null;
+    let masterSearchQuery = '';
 
-    function filterMasterTable(query) {
-        const q = (query || '').toLowerCase();
-        const rows = document.querySelectorAll('.master-row');
-        let count = 0;
-        rows.forEach(row => {
-            const name = (row.getAttribute('data-name') || '').toLowerCase();
-            if (name.includes(q)) {
-                row.style.display = '';
-                count++;
-            } else {
-                row.style.display = 'none';
+    document.addEventListener('DOMContentLoaded', function () {
+        masterPaginator = window.createTablePaginator({
+            rowSelector: '.master-row',
+            paginationId: 'masterPagination',
+            visibleCountId: 'masterVisibleCount',
+            totalCountId: 'masterTotalNum',
+            perPage: 10,
+            filterFn: function (row) {
+                if (!masterSearchQuery) return true;
+                const name = (row.getAttribute('data-name') || '').toLowerCase();
+                return name.includes(masterSearchQuery);
             }
         });
-        document.getElementById('masterVisibleCount').textContent = `1–${count}`;
+    });
+
+    function filterMasterTable(query) {
+        masterSearchQuery = (query || '').toLowerCase();
+        if (masterPaginator) {
+            masterPaginator.refresh(true);
+        }
     }
 
     function editMasterRow(btn) {

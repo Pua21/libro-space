@@ -86,9 +86,34 @@
         <option value="Login / Keamanan">Login / Keamanan</option>
     </select>
 
-    <div class="flex items-center gap-2 bg-[#f8fafc] border border-gray-100 rounded-full px-4 py-2 text-xs text-gray-700">
-        <i class="bi bi-calendar text-gray-400"></i>
-        <span>01 Okt – 31 Okt 2026</span>
+    <div class="relative">
+        <select id="logMonthFilter" onchange="filterLogs()" class="appearance-none bg-[#f8fafc] border border-gray-100 text-xs rounded-full pl-9 pr-8 py-2 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20 cursor-pointer">
+            <option value="">Bulan: Semua</option>
+            <option value="01">Januari</option>
+            <option value="02">Februari</option>
+            <option value="03">Maret</option>
+            <option value="04">April</option>
+            <option value="05">Mei</option>
+            <option value="06">Juni</option>
+            <option value="07">Juli</option>
+            <option value="08">Agustus</option>
+            <option value="09">September</option>
+            <option value="10">Oktober</option>
+            <option value="11">November</option>
+            <option value="12">Desember</option>
+        </select>
+        <i class="bi bi-calendar-month absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none"></i>
+        <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none"></i>
+    </div>
+
+    <div class="relative">
+        <select id="logYearFilter" onchange="filterLogs()" class="appearance-none bg-[#f8fafc] border border-gray-100 text-xs rounded-full pl-9 pr-8 py-2 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20 cursor-pointer">
+            <option value="">Tahun: Semua</option>
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+        </select>
+        <i class="bi bi-calendar absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none"></i>
+        <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none"></i>
     </div>
 
     <button onclick="resetLogFilters()" title="Reset Filter" class="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 hover:text-[#554fed] transition-colors">
@@ -127,6 +152,8 @@
                          data-user="{{ $log['user'] }}"
                          data-modul="{{ $log['modul'] }}"
                          data-aksi="{{ $log['aksi'] }}"
+                         data-bulan="{{ $log['bulan'] ?? '' }}"
+                         data-tahun="{{ $log['tahun'] ?? '' }}"
                          data-text="{{ strtolower($log['user'] . ' ' . $log['deskripsi'] . ' ' . $log['target'] . ' ' . $log['modul']) }}">
                         <div class="flex items-start gap-3">
                             @include('partials.avatar', [
@@ -183,11 +210,6 @@
                                 </p>
                             </div>
                         </div>
-
-                        <button onclick="openPayloadModal('{{ addslashes($log['user']) }}', '{{ $log['modul'] }}', '{{ $log['aksi'] }}', '{{ $log['waktu'] }}', '{{ addslashes($log['device']) }}', '{{ addslashes($log['deskripsi'] . ' ' . $log['target']) }}')" class="text-[11px] font-semibold text-[#554fed] hover:underline flex items-center gap-1 shrink-0 bg-transparent border-0 cursor-pointer">
-                            <span>Detail Payload</span>
-                            <i class="bi bi-chevron-right text-[9px]"></i>
-                        </button>
                     </div>
                     @endforeach
                 </div>
@@ -328,61 +350,6 @@
     </div>
 </div>
 
-<!-- MODAL DETAIL PAYLOAD -->
-<div id="modalPayload" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
-        <div class="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-[#eff1fe] text-[#554fed] flex items-center justify-center text-lg">
-                    <i class="bi bi-code-square"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-bold text-[#1e293b]">Detail Payload Transaksi Audit</h3>
-                    <p class="text-[11px] text-[#64748b]">Rekaman metadata request & perubahan database</p>
-                </div>
-            </div>
-            <button onclick="closePayloadModal()" class="w-8 h-8 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 flex items-center justify-center">
-                <i class="bi bi-x text-lg"></i>
-            </button>
-        </div>
-
-        <div class="space-y-3 mb-4 text-xs">
-            <div class="flex items-center justify-between p-3 rounded-2xl bg-[#f8fafc] border border-gray-100">
-                <div>
-                    <p class="text-[10px] text-gray-400 uppercase font-semibold">User Pelaksana</p>
-                    <p class="font-bold text-[#1e293b]" id="payloadModalUser">-</p>
-                </div>
-                <div class="text-right">
-                    <p class="text-[10px] text-gray-400 uppercase font-semibold">Modul & Aksi</p>
-                    <span id="payloadModalBadge" class="inline-block font-semibold px-2 py-0.5 rounded-full text-[10px] bg-indigo-50 text-[#554fed]">-</span>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[11px] font-bold text-[#1e293b]">Struktur JSON Payload (RAW):</span>
-                    <button onclick="copyPayloadJSON()" class="text-[10px] font-bold text-[#554fed] hover:underline flex items-center gap-1">
-                        <i class="bi bi-clipboard"></i>
-                        <span>Salin JSON</span>
-                    </button>
-                </div>
-                <div class="bg-[#1e293b] text-emerald-400 p-4 rounded-2xl font-mono text-[11px] max-h-56 overflow-y-auto leading-relaxed border border-slate-700">
-                    <pre id="payloadModalJson" class="whitespace-pre-wrap"></pre>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex items-center justify-between pt-3 border-t border-gray-100">
-            <span class="text-[10px] text-emerald-600 flex items-center gap-1">
-                <i class="bi bi-shield-check"></i> Hash Terverifikasi
-            </span>
-            <button onclick="closePayloadModal()" class="px-5 py-2 rounded-full bg-[#554fed] hover:bg-[#4338ca] text-white text-xs font-bold transition-all">
-                Tutup
-            </button>
-        </div>
-    </div>
-</div>
-
 <script>
 // Filter Logs Real-Time
 function filterLogs() {
@@ -390,6 +357,8 @@ function filterLogs() {
     const user = document.getElementById('userFilterSelect').value;
     const modul = document.getElementById('modulFilterSelect').value;
     const aksi = document.getElementById('aksiFilterSelect').value;
+    const bulan = document.getElementById('logMonthFilter')?.value || '';
+    const tahun = document.getElementById('logYearFilter')?.value || '';
 
     const cards = document.querySelectorAll('.log-item-card');
     let visibleCount = 0;
@@ -399,13 +368,17 @@ function filterLogs() {
         const cUser = card.dataset.user || '';
         const cModul = card.dataset.modul || '';
         const cAksi = card.dataset.aksi || '';
+        const cBulan = card.dataset.bulan || '';
+        const cTahun = card.dataset.tahun || '';
 
         const matchQuery = !query || cText.includes(query);
         const matchUser = !user || cUser === user;
         const matchModul = !modul || cModul === modul;
         const matchAksi = !aksi || cAksi === aksi;
+        const matchBulan = !bulan || cBulan === bulan;
+        const matchTahun = !tahun || cTahun === tahun;
 
-        if (matchQuery && matchUser && matchModul && matchAksi) {
+        if (matchQuery && matchUser && matchModul && matchAksi && matchBulan && matchTahun) {
             card.classList.remove('hidden');
             visibleCount++;
         } else {
@@ -438,6 +411,8 @@ function resetLogFilters() {
     document.getElementById('userFilterSelect').value = '';
     document.getElementById('modulFilterSelect').value = '';
     document.getElementById('aksiFilterSelect').value = '';
+    if (document.getElementById('logMonthFilter')) document.getElementById('logMonthFilter').value = '';
+    if (document.getElementById('logYearFilter')) document.getElementById('logYearFilter').value = '';
 
     const icon = document.getElementById('refreshIcon');
     if (icon) icon.classList.add('animate-spin');
@@ -481,7 +456,7 @@ function loadMoreLogs() {
             </div>
             <div class="space-y-3 pl-3 border-l-2 border-indigo-100/60 ml-1 timeline-items-wrapper">
                 <div class="log-item-card p-3.5 rounded-2xl bg-[#f8fafc] border border-gray-100 hover:border-indigo-100 transition-all flex flex-wrap items-center justify-between gap-3"
-                     data-user="Ahmad Fauzi" data-modul="Data Master" data-aksi="Tambah" data-text="ahmad fauzi menambahkan kategori baru sastra kontemporer">
+                     data-user="Ahmad Fauzi" data-modul="Data Master" data-aksi="Tambah" data-bulan="10" data-tahun="2026" data-text="ahmad fauzi menambahkan kategori baru sastra kontemporer">
                     <div class="flex items-start gap-3">
                         <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 border border-emerald-200 mt-0.5">
                             AF
@@ -499,10 +474,6 @@ function loadMoreLogs() {
                             </p>
                         </div>
                     </div>
-                    <button onclick="openPayloadModal('Ahmad Fauzi', 'Data Master', 'Tambah', '14:15 WIB', 'Chrome (192.168.1.33)', 'menambahkan kategori baru Sastra Kontemporer')" class="text-[11px] font-semibold text-[#554fed] hover:underline flex items-center gap-1 shrink-0 bg-transparent border-0 cursor-pointer">
-                        <span>Detail Payload</span>
-                        <i class="bi bi-chevron-right text-[9px]"></i>
-                    </button>
                 </div>
             </div>
         `;

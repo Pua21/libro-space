@@ -56,6 +56,29 @@ class DashboardController extends Controller
             'tingkat_kembali' => "{$tingkatKembali}% selesai"
         ];
 
+        $monthlyRaw = Peminjaman::whereYear('tgl_pinjam', 2026)
+            ->selectRaw('MONTH(tgl_pinjam) as bulan, COUNT(*) as total')
+            ->groupBy('bulan')
+            ->pluck('total', 'bulan')
+            ->toArray();
+
+        $monthlyCounts2026 = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $monthlyCounts2026[] = (int) ($monthlyRaw[$m] ?? 0);
+        }
+
+        $monthlyReturnedRaw = Peminjaman::whereYear('tgl_pinjam', 2026)
+            ->where('status', 'kembali')
+            ->selectRaw('MONTH(tgl_pinjam) as bulan, COUNT(*) as total')
+            ->groupBy('bulan')
+            ->pluck('total', 'bulan')
+            ->toArray();
+
+        $monthlyReturned2026 = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $monthlyReturned2026[] = (int) ($monthlyReturnedRaw[$m] ?? 0);
+        }
+
         $populerDb = Buku::with('pengarang')
             ->withCount('peminjaman')
             ->orderByDesc('peminjaman_count')
@@ -102,6 +125,6 @@ class DashboardController extends Controller
                 ];
             })->toArray();
 
-        return view('dashboard', compact('stats', 'chart_summary', 'buku_populer', 'peminjaman_terbaru'));
+        return view('dashboard', compact('stats', 'chart_summary', 'buku_populer', 'peminjaman_terbaru', 'monthlyCounts2026', 'monthlyReturned2026'));
     }
 }

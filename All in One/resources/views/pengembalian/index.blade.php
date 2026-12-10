@@ -102,15 +102,6 @@
 
 <!-- FILTERS & TABS -->
 <div class="bg-white rounded-3xl p-4 glass-card flex flex-wrap items-center justify-between gap-4 mb-6">
-    <div class="flex items-center gap-2" id="returnMainTabs">
-        <button onclick="setReturnMainTab('riwayat', this)" class="main-tab-btn bg-[#554fed] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition-all">
-            Riwayat Pengembalian
-        </button>
-        <button onclick="setReturnMainTab('rincian', this)" class="main-tab-btn bg-[#f8fafc] hover:bg-gray-100 text-[#64748b] text-xs font-medium px-4 py-2 rounded-full transition-colors">
-            Rincian Denda & Pembayaran
-        </button>
-    </div>
-
     <div class="flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-1.5 bg-[#f8fafc] border border-gray-100 rounded-full px-3 py-1.5 text-xs text-gray-700">
             <span class="text-gray-400">Status:</span>
@@ -123,31 +114,56 @@
             </span>
         </div>
 
-        <div class="flex items-center gap-2 bg-[#f8fafc] border border-gray-100 rounded-full px-4 py-2 text-xs text-gray-700">
-            <i class="bi bi-calendar text-gray-400"></i>
-            <span>01 Okt 2026 – 31 Okt 2026</span>
+        <div class="relative">
+            <select id="returnMonthFilter" onchange="liveFilterPengembalian()" class="appearance-none bg-[#f8fafc] border border-gray-100 rounded-full pl-9 pr-8 py-2 text-xs text-gray-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+                <option value="">Bulan: Semua</option>
+                <option value="01">Januari</option>
+                <option value="02">Februari</option>
+                <option value="03">Maret</option>
+                <option value="04">April</option>
+                <option value="05">Mei</option>
+                <option value="06">Juni</option>
+                <option value="07">Juli</option>
+                <option value="08">Agustus</option>
+                <option value="09">September</option>
+                <option value="10">Oktober</option>
+                <option value="11">November</option>
+                <option value="12">Desember</option>
+            </select>
+            <i class="bi bi-calendar-month absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none"></i>
+            <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none"></i>
         </div>
 
-        <div class="relative min-w-[200px]">
-            <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-            <input type="text" 
-                   id="returnSearchInput"
-                   onkeyup="liveFilterPengembalian()"
-                   placeholder="Cari nama anggota, kode, atau judul buku..." 
-                   class="w-full bg-[#f8fafc] border border-gray-100 rounded-full pl-10 pr-4 py-2 text-xs text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+        <div class="relative">
+            <select id="returnYearFilter" onchange="liveFilterPengembalian()" class="appearance-none bg-[#f8fafc] border border-gray-100 rounded-full pl-9 pr-8 py-2 text-xs text-gray-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+                <option value="">Tahun: Semua</option>
+                <option value="2026">2026</option>
+                <option value="2025">2025</option>
+            </select>
+            <i class="bi bi-calendar absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none"></i>
+            <i class="bi bi-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none"></i>
         </div>
+    </div>
+
+    <div class="relative min-w-[220px] flex-1 max-w-xs">
+        <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+        <input type="text" 
+               id="returnSearchInput"
+               onkeyup="liveFilterPengembalian()"
+               placeholder="Cari nama anggota, kode, atau judul buku..." 
+               class="w-full bg-[#f8fafc] border border-gray-100 rounded-full pl-10 pr-4 py-2 text-xs text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
     </div>
 </div>
 
-<!-- MAIN GRID (Table & Payment Box) -->
+<!-- MAIN GRID (Table) -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     
-    <!-- LEFT: Table (8 cols) -->
-    <div class="lg:col-span-8 bg-white rounded-3xl p-6 glass-card">
+    <!-- LEFT: Table (12 cols) -->
+    <div class="lg:col-span-12 bg-white rounded-3xl p-6 glass-card">
         <div class="flex items-center justify-between pb-4 mb-4 border-b border-gray-100">
             <div class="flex items-center gap-2">
                 <h3 id="returnTableTitle" class="text-sm font-bold text-[#1e293b]">Catatan Pengembalian Terbaru</h3>
-                <span class="text-[11px] font-semibold text-[#554fed] bg-[#eef2ff] px-2.5 py-0.5 rounded-full" id="returnBadgeCount">52 Total</span>
+                <span class="text-[11px] font-semibold text-[#554fed] bg-[#eef2ff] px-2.5 py-0.5 rounded-full" id="returnBadgeCount">{{ count($pengembalianList) }} Total</span>
             </div>
             <button onclick="toggleAdvancedFilter()" class="text-xs font-semibold text-[#64748b] hover:text-[#1e293b] flex items-center gap-1.5">
                 <i class="bi bi-sliders text-xs"></i>
@@ -172,7 +188,9 @@
                 </thead>
                 <tbody class="divide-y divide-gray-50">
                     @foreach($pengembalianList as $item)
-                    <tr class="pengembalian-row hover:bg-slate-50/70 transition-colors {{ $item['kode'] == 'PG-001' ? 'bg-[#fcfaff]' : '' }}"
+                    <tr class="pengembalian-row hover:bg-slate-50/70 transition-colors"
+                        data-bulan="{{ substr($item['tgl_kembali_raw'] ?? '', 5, 2) }}"
+                        data-tahun="{{ substr($item['tgl_kembali_raw'] ?? '', 0, 4) }}"
                         data-kode="{{ $item['kode'] }}"
                         data-anggota="{{ $item['anggota'] }}"
                         data-no-anggota="{{ $item['no_anggota'] }}"
@@ -290,136 +308,9 @@
 
         <!-- Pagination -->
         <div class="flex items-center justify-between pt-4 mt-4 border-t border-gray-100 text-xs text-[#64748b]">
-            <p>Menampilkan <span class="font-semibold text-[#1e293b]" id="returnVisibleRange">1–6</span> dari <span class="font-semibold text-[#1e293b]">52</span> catatan sirkulasi</p>
-            <div class="flex items-center gap-1.5">
-                <button onclick="showToast('Halaman sebelumnya.');" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all">
-                    <i class="bi bi-chevron-left text-[10px]"></i>
-                </button>
-                <button class="w-8 h-8 rounded-full bg-[#554fed] text-white font-semibold flex items-center justify-center shadow-sm">1</button>
-                <button onclick="showToast('Membuka halaman 2...');" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">2</button>
-                <button onclick="showToast('Membuka halaman 3...');" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">3</button>
-                <span class="px-1 text-gray-400">...</span>
-                <button class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-[#1e293b] hover:bg-gray-50 transition-all font-medium">9</button>
-                <button onclick="showToast('Halaman berikutnya.');" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all">
-                    <i class="bi bi-chevron-right text-[10px]"></i>
-                </button>
-            </div>
+            <p>Menampilkan <span class="font-semibold text-[#1e293b]" id="returnVisibleRange">0</span> dari <span class="font-semibold text-[#1e293b]" id="returnTotalCount">{{ count($pengembalianList) }}</span> catatan sirkulasi</p>
+            <div id="returnPagination" class="flex items-center gap-1.5"></div>
         </div>
-    </div>
-
-    <!-- RIGHT: Quick Payment Panel (4 cols) -->
-    <div class="lg:col-span-4 space-y-6">
-        
-        <!-- Quick Settlement Card -->
-        <div class="bg-white rounded-3xl p-6 glass-card">
-            <div class="flex items-center gap-2 mb-1">
-                <div class="w-7 h-7 rounded-lg bg-[#eff1fe] text-[#554fed] flex items-center justify-center text-sm">
-                    <i class="bi bi-lightning-charge-fill"></i>
-                </div>
-                <h3 class="text-sm font-bold text-[#1e293b]">Ringkasan Pembayaran Denda Cepat</h3>
-            </div>
-            <p class="text-[11px] text-[#64748b] mb-4">Penyelesaian denda instan untuk pengembalian aktif.</p>
-
-            <!-- Selected Borrower Box -->
-            <div class="p-3 rounded-2xl bg-[#f8fafc] border border-gray-100 mb-4">
-                <div class="flex items-center justify-between text-[10px] text-[#64748b] mb-1.5">
-                    <span>Peminjam Terpilih</span>
-                    <span class="font-bold text-[#554fed]" id="payTargetKode">{{ $paymentQuick['kode'] }}</span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                    <div id="payAvatarInitial" class="w-8 h-8 rounded-full bg-[#554fed] text-white flex items-center justify-center font-bold text-xs">
-                        {{ $paymentQuick['inisial'] }}
-                    </div>
-                    <div>
-                        <h4 id="payMemberName" class="text-xs font-bold text-[#1e293b] leading-tight">{{ $paymentQuick['anggota'] }}</h4>
-                        <p id="payOverdueDesc" class="text-[10px] text-[#ef4444] font-medium">{{ $paymentQuick['keterangan'] }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Cost items -->
-            <div class="space-y-2 text-xs pb-3 border-b border-gray-100 mb-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-[#64748b]">Tarif Denda (@Rp 1.000/hr)</span>
-                    <span id="payTarifDenda" class="font-bold text-[#1e293b]">{{ $paymentQuick['tarif_denda'] }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-[#64748b]">Biaya Administrasi</span>
-                    <span class="font-bold text-[#10b981]">{{ $paymentQuick['biaya_admin'] }}</span>
-                </div>
-                <div class="flex items-center justify-between pt-1">
-                    <span class="font-bold text-[#1e293b]">Total Pembayaran</span>
-                    <span id="payTotalAmount" class="text-lg font-extrabold text-[#554fed]" data-raw="3000">{{ $paymentQuick['total'] }}</span>
-                </div>
-            </div>
-
-            <!-- Payment Methods -->
-            <div class="mb-4">
-                <label class="block text-[11px] font-bold text-[#1e293b] mb-2">Metode Pembayaran</label>
-                <div class="grid grid-cols-2 gap-2" id="paymentMethodButtons">
-                    <button type="button" onclick="setPaymentMethod('cash')" id="btnMethodCash" class="border-2 border-[#554fed] bg-[#eff1fe] text-[#554fed] text-xs font-bold py-2 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all">
-                        <i class="bi bi-cash"></i>
-                        <span>Tunai (Cash)</span>
-                    </button>
-                    <button type="button" onclick="setPaymentMethod('qris')" id="btnMethodQris" class="border border-gray-200 text-[#64748b] text-xs font-medium py-2 rounded-xl flex items-center justify-center gap-1.5 hover:bg-gray-50 transition-colors">
-                        <i class="bi bi-qr-code"></i>
-                        <span>QRIS Dinamis</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- QRIS View (Hidden by default) -->
-            <div id="qrisContainer" class="hidden mb-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center animate-in fade-in">
-                <div class="w-36 h-36 mx-auto bg-white p-2 rounded-xl border shadow-inner flex items-center justify-center mb-2">
-                    <i class="bi bi-qr-code text-7xl text-slate-800"></i>
-                </div>
-                <p class="text-[11px] font-bold text-gray-700">Scan QRIS Nasional</p>
-                <p class="text-[10px] text-gray-400">Berlaku selama: <span class="font-bold text-[#554fed]" id="qrisTimer">04:59</span></p>
-            </div>
-
-            <!-- Received & Change (Cash View) -->
-            <div id="cashContainer" class="space-y-3 mb-5">
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label class="text-[11px] font-bold text-[#1e293b]">Uang Diterima</label>
-                        <a href="javascript:void(0)" onclick="setExactAmount()" class="text-[10px] font-bold text-[#554fed] hover:underline">Uang Pas</a>
-                    </div>
-                    <div class="relative">
-                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500">Rp</span>
-                        <input type="number" 
-                               id="inputUangDiterima" 
-                               value="5000" 
-                               oninput="calculateChange()"
-                               class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl pl-10 pr-3.5 py-2 text-xs font-bold text-[#1e293b] focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between text-xs">
-                    <span class="text-[#64748b] font-medium">Kembalian:</span>
-                    <span id="kembalianAmountText" class="font-extrabold text-[#10b981] text-sm">Rp 2.000</span>
-                </div>
-            </div>
-
-            <!-- Submit -->
-            <button onclick="handleConfirmFinePayment()" id="btnConfirmPayment" class="w-full bg-[#554fed] hover:bg-[#4338ca] text-white text-xs font-bold py-3 rounded-full flex items-center justify-center gap-2 shadow-md shadow-indigo-500/20 transition-all">
-                <i class="bi bi-check2-circle text-base"></i>
-                <span>Konfirmasi Pembayaran</span>
-            </button>
-        </div>
-
-        <!-- Aturan Denda Otomatis -->
-        <div class="bg-[#f8fafc] rounded-3xl p-5 border border-gray-100 flex items-start gap-3">
-            <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                <i class="bi bi-info-circle-fill text-sm"></i>
-            </div>
-            <div>
-                <h4 class="text-xs font-bold text-[#1e293b]">Aturan Denda Otomatis</h4>
-                <p class="text-[11px] text-[#64748b] leading-relaxed mt-1">
-                    Keterlambatan dihitung Rp 1.000/hari per judul. Buku rusak dikenakan 50% harga buku, dan hilang 100% harga buku pengganti.
-                </p>
-            </div>
-        </div>
-
     </div>
 
 </div>
@@ -576,59 +467,61 @@
         showToast(status ? `Filter status: ${status}` : 'Menampilkan semua transaksi pengembalian.', 'info');
     }
 
-    function liveFilterPengembalian() {
-        const query = (document.getElementById('returnSearchInput')?.value || document.getElementById('globalPengembalianSearch')?.value || '').toLowerCase();
-        const rows = document.querySelectorAll('.pengembalian-row');
-        let count = 0;
+    let pengembalianPaginator = null;
 
-        rows.forEach(row => {
-            const kode = (row.getAttribute('data-kode') || '').toLowerCase();
-            const anggota = (row.getAttribute('data-anggota') || '').toLowerCase();
-            const buku = (row.getAttribute('data-buku') || '').toLowerCase();
-            const status = (row.getAttribute('data-status') || '').toLowerCase();
+    document.addEventListener('DOMContentLoaded', function () {
+        pengembalianPaginator = window.createTablePaginator({
+            rowSelector: '.pengembalian-row',
+            paginationId: 'returnPagination',
+            visibleCountId: 'returnVisibleRange',
+            totalCountId: 'returnTotalCount',
+            perPage: 10,
+            filterFn: function (row) {
+                const query = (document.getElementById('returnSearchInput')?.value || document.getElementById('globalPengembalianSearch')?.value || '').toLowerCase();
+                const bulan = document.getElementById('returnMonthFilter')?.value || '';
+                const tahun = document.getElementById('returnYearFilter')?.value || '';
 
-            const matchQuery = kode.includes(query) || anggota.includes(query) || buku.includes(query);
-            const matchStatus = !activeStatusFilter || status.includes(activeStatusFilter);
+                const kode = (row.getAttribute('data-kode') || '').toLowerCase();
+                const anggota = (row.getAttribute('data-anggota') || '').toLowerCase();
+                const buku = (row.getAttribute('data-buku') || '').toLowerCase();
+                const status = (row.getAttribute('data-status') || '').toLowerCase();
+                const rBulan = row.getAttribute('data-bulan') || '';
+                const rTahun = row.getAttribute('data-tahun') || '';
 
-            if (matchQuery && matchStatus) {
-                row.style.display = '';
-                count++;
-            } else {
-                row.style.display = 'none';
+                const matchQuery = kode.includes(query) || anggota.includes(query) || buku.includes(query);
+                const matchStatus = !activeStatusFilter || status.includes(activeStatusFilter);
+                const matchBulan = !bulan || rBulan === bulan;
+                const matchTahun = !tahun || rTahun === tahun;
+                return matchQuery && matchStatus && matchBulan && matchTahun;
             }
         });
+    });
 
-        document.getElementById('returnVisibleRange').textContent = `1–${count}`;
+    function liveFilterPengembalian() {
+        if (pengembalianPaginator) {
+            pengembalianPaginator.refresh(true);
+        }
     }
 
-    function selectRowForPayment(btn) {
+    async function selectRowForPayment(btn) {
         const row = btn.closest('tr');
-        document.querySelectorAll('.pengembalian-row').forEach(r => r.classList.remove('bg-[#fcfaff]'));
-        row.classList.add('bg-[#fcfaff]');
-        activePaymentRow = row;
-
         const kode = row.getAttribute('data-kode');
         const anggota = row.getAttribute('data-anggota');
-        const buku = row.getAttribute('data-buku');
-        const telat = row.getAttribute('data-telat');
         const nominalStr = row.getAttribute('data-nominal');
+        const nominalVal = parseInt(nominalStr.replace(/[^0-9]/g, ''), 10) || 0;
 
-        // Extract numbers from Rp string
-        const nominalVal = parseInt(nominalStr.replace(/[^0-9]/g, '')) || 0;
-        currentFineAmount = nominalVal;
-
-        document.getElementById('payTargetKode').textContent = kode;
-        document.getElementById('payMemberName').textContent = anggota;
-        document.getElementById('payAvatarInitial').textContent = anggota.charAt(0);
-        document.getElementById('payOverdueDesc').textContent = `${telat} (${buku})`;
-        document.getElementById('payTarifDenda').textContent = nominalStr;
-        document.getElementById('payTotalAmount').textContent = nominalStr;
-        document.getElementById('payTotalAmount').setAttribute('data-raw', nominalVal);
-
-        document.getElementById('inputUangDiterima').value = nominalVal > 0 ? (nominalVal + 2000) : 0;
-        calculateChange();
-
-        showToast(`Memuat ${kode} (${anggota}) ke Ringkasan Pembayaran.`);
+        if (!confirm(`Lunasi denda ${kode} milik ${anggota} sebesar ${nominalStr}?`)) return;
+        try {
+            const res = await window.apiRequest('/pengembalian-denda/bayar', 'POST', {
+                kode,
+                metode: 'cash',
+                uang_diterima: nominalVal
+            });
+            showToast(res.message || `Denda ${kode} berhasil dilunasi!`);
+            window.location.reload();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 
     function setPaymentMethod(method) {

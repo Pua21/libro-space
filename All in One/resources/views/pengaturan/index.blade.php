@@ -128,23 +128,6 @@
             <p class="text-[11px] text-[#64748b]">Jumlah toleransi perpanjangan waktu sebelum buku wajib dikembalikan ke perpustakaan</p>
         </div>
 
-        <!-- Param 4: Masa Tenggang (Grace Period) -->
-        <div class="pb-5 border-b border-gray-100">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-[#1e293b]">Masa Tenggang Pengembalian (Grace Period)</span>
-                <span class="text-[10px] font-semibold text-[#f59e0b] bg-[#fffbeb] px-2.5 py-0.5 rounded-full">Toleransi</span>
-            </div>
-            <div class="flex items-center gap-3 mb-1.5">
-                <div class="flex items-center bg-[#f8fafc] border border-gray-200 rounded-xl p-1">
-                    <button type="button" onclick="stepValue('gracePeriod', -1, 0, 7, ' Hari')" class="w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center text-gray-600 hover:bg-gray-50 text-xs font-bold transition-all cursor-pointer">-</button>
-                    <span id="gracePeriodVal" class="w-12 text-center text-sm font-bold text-[#1e293b]">{{ $settings['grace_period'] }}</span>
-                    <button type="button" onclick="stepValue('gracePeriod', 1, 0, 7, ' Hari')" class="w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center text-gray-600 hover:bg-gray-50 text-xs font-bold transition-all cursor-pointer">+</button>
-                </div>
-                <span id="gracePeriodBadge" class="text-xs font-bold text-[#554fed] bg-[#eff1fe] px-3 py-1.5 rounded-xl">{{ $settings['grace_period'] }} Hari</span>
-            </div>
-            <p class="text-[11px] text-[#64748b]">Toleransi keterlambatan tanpa dikenakan denda keterlambatan</p>
-        </div>
-
         <!-- Toggle: Allow loan with outstanding fine -->
         <div class="p-4 rounded-2xl bg-[#f8fafc] border border-gray-100 flex items-center justify-between">
             <div>
@@ -217,23 +200,6 @@
                        class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-bold text-[#1e293b] focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
             </div>
             <p class="text-[11px] text-[#64748b]">Penggantian biaya cetak ulang dan pengadaan kembali koleksi perpustakaan</p>
-        </div>
-
-        <!-- Notification WA/Email Toggle Card -->
-        <div class="p-4 rounded-2xl bg-[#f0fdfa] border border-[#ccfbf1] flex items-center justify-between">
-            <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-xl bg-[#0d9488] text-white flex items-center justify-center text-sm shadow-sm mt-0.5">
-                    <i class="bi bi-bell-fill"></i>
-                </div>
-                <div>
-                    <h4 class="text-xs font-bold text-[#134e4a]">Kirim Notifikasi Pengingat Denda via WhatsApp/Email Otomatis</h4>
-                    <p id="toggleNotifStatus" class="text-[11px] text-[#0d9488] font-semibold mt-0.5">Status: Aktif/On (Terkoneksi Gateway)</p>
-                </div>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="checkNotif" checked onchange="toggleNotif(this)" class="sr-only peer">
-                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0d9488]"></div>
-            </label>
         </div>
     </div>
 
@@ -349,9 +315,6 @@ function resetToDefaults() {
     document.getElementById('maxPerpanjanganVal').innerText = defaultSettings.maxPerpanjangan;
     document.getElementById('maxPerpanjanganBadge').innerText = `${defaultSettings.maxPerpanjangan} Kali`;
 
-    document.getElementById('gracePeriodVal').innerText = defaultSettings.gracePeriod;
-    document.getElementById('gracePeriodBadge').innerText = `${defaultSettings.gracePeriod} Hari`;
-
     document.getElementById('inputDendaHarian').value = defaultSettings.dendaHarian;
     document.getElementById('inputDendaRusak').value = defaultSettings.dendaRusak;
     document.getElementById('inputDendaHilang').value = defaultSettings.dendaHilang;
@@ -362,10 +325,6 @@ function resetToDefaults() {
     const cbTunggakan = document.getElementById('checkTunggakan');
     cbTunggakan.checked = false;
     toggleTunggakan(cbTunggakan);
-
-    const cbNotif = document.getElementById('checkNotif');
-    cbNotif.checked = true;
-    toggleNotif(cbNotif);
 
     if (window.showToast) {
         window.showToast('Pengaturan telah dikembalikan ke nilai default standar.', 'info');
@@ -389,12 +348,10 @@ async function saveSettings() {
             lama_pinjam: parseInt(document.getElementById('lamaPinjamVal').innerText, 10) || 7,
             max_buku: parseInt(document.getElementById('maxBukuVal').innerText, 10) || 3,
             max_perpanjangan: parseInt(document.getElementById('maxPerpanjanganVal').innerText, 10) || 2,
-            grace_period: parseInt(document.getElementById('gracePeriodVal').innerText, 10) || 1,
             allow_pinjam_denda: document.getElementById('checkTunggakan').checked,
             denda_harian: parseMoney(document.getElementById('inputDendaHarian').value),
             denda_rusak_ringan: parseMoney(document.getElementById('inputDendaRusak').value),
             denda_hilang: document.getElementById('checkHargaAsli').checked ? 100000 : parseMoney(document.getElementById('inputDendaHilang').value),
-            notifikasi_wa: document.getElementById('checkNotif').checked,
         });
 
         const now = new Date();

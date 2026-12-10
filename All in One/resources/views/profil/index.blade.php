@@ -112,65 +112,6 @@
             </div>
         </div>
 
-        <!-- Keamanan & Sesi Card -->
-        <div class="bg-white rounded-3xl p-6 glass-card">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-8 h-8 rounded-xl bg-[#eff1fe] text-[#554fed] flex items-center justify-center text-sm">
-                    <i class="bi bi-shield-lock"></i>
-                </div>
-                <div>
-                    <h3 class="text-xs font-bold text-[#1e293b]">Aktivitas Keamanan</h3>
-                    <p class="text-[10px] text-[#64748b]">Status proteksi multi-faktor</p>
-                </div>
-            </div>
-
-            <!-- 2FA Box -->
-            <div class="p-3.5 rounded-2xl bg-[#f8fafc] border border-gray-100 flex items-center justify-between mb-4">
-                <div>
-                    <h4 class="text-xs font-bold text-[#1e293b]">Autentikasi Dua Langkah (2FA)</h4>
-                    <p class="text-[11px] text-[#64748b] mt-0.5">WhatsApp OTP / Authenticator</p>
-                </div>
-                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-[#10b981] bg-[#ecfdf5] px-2 py-0.5 rounded-full border border-[#d1fae5]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span> Aktif
-                </span>
-            </div>
-
-            <!-- Active Sessions List -->
-            <div class="space-y-3" id="sessionsContainer">
-                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Perangkat & Sesi Masuk</p>
-
-                <!-- Session 1 -->
-                <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#f8fafc] border border-gray-100">
-                    <div class="flex items-center gap-2.5">
-                        <i class="bi bi-laptop text-base text-gray-500"></i>
-                        <div>
-                            <p class="text-xs font-bold text-[#1e293b]">Desktop Windows • Chrome</p>
-                            <p class="text-[10px] text-[#64748b]">Sesi ini • IP 192.168.1.10</p>
-                        </div>
-                    </div>
-                    <span class="text-[10px] font-semibold text-[#554fed] bg-[#eef2ff] px-2 py-0.5 rounded-full">Aktif</span>
-                </div>
-
-                <!-- Session 2 -->
-                <div id="sessionOtherDevice" class="flex items-center justify-between p-2.5 rounded-xl bg-[#f8fafc] border border-gray-100 transition-all">
-                    <div class="flex items-center gap-2.5">
-                        <i class="bi bi-phone text-base text-gray-500"></i>
-                        <div>
-                            <p class="text-xs font-bold text-[#1e293b]">Mobile Android • Edge</p>
-                            <p class="text-[10px] text-[#64748b]">2 hari lalu • Jakarta</p>
-                        </div>
-                    </div>
-                    <i class="bi bi-clock-history text-xs text-gray-400"></i>
-                </div>
-            </div>
-
-            <!-- Logout button -->
-            <button type="button" onclick="keluarkanSesiLain()" id="btnKeluarkanSesi" class="w-full mt-4 bg-[#fef2f2] hover:bg-rose-100 border border-[#fee2e2] text-[#ef4444] text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
-                <i class="bi bi-box-arrow-right"></i>
-                <span>Keluarkan Sesi Lain</span>
-            </button>
-        </div>
-
     </div>
 
     <!-- RIGHT COLUMN (8 cols) -->

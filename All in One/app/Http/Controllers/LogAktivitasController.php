@@ -47,6 +47,8 @@ class LogAktivitasController extends Controller
                 'deskripsi' => $log->deskripsi,
                 'target' => $log->target ?? '',
                 'highlight_type' => $highlightType,
+                'bulan' => $date->format('m'),
+                'tahun' => $date->format('Y'),
             ];
         }
 
@@ -63,7 +65,9 @@ class LogAktivitasController extends Controller
                         'avatar' => 'images/avatar-admin.png',
                         'deskripsi' => 'sistem siap digunakan dan terhubung ke database',
                         'target' => 'Libro Space v2.0',
-                        'highlight_type' => 'bold'
+                        'highlight_type' => 'bold',
+                        'bulan' => now()->format('m'),
+                        'tahun' => now()->format('Y')
                     ]
                 ]
             ];
