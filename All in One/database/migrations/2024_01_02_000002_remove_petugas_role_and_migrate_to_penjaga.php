@@ -28,12 +28,16 @@ return new class extends Migration
         }
 
         DB::table('users')->where('role', 'petugas')->update(['role' => 'penjaga']);
-        DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'penjaga', 'anggota') NOT NULL DEFAULT 'anggota'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'penjaga', 'anggota') NOT NULL DEFAULT 'anggota'");
+        }
     }
 
     public function down()
     {
-        DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'petugas', 'penjaga', 'anggota') NOT NULL DEFAULT 'anggota'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'petugas', 'penjaga', 'anggota') NOT NULL DEFAULT 'anggota'");
+        }
 
         if (!Schema::hasTable('petugas')) {
             Schema::create('petugas', function (Blueprint $table) {

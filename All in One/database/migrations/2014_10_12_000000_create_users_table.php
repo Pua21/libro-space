@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('email', 100)->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin', 'petugas', 'anggota'])->default('anggota');
+            $table->enum('role', ['admin', 'petugas', 'penjaga', 'anggota'])->default('anggota');
             $table->string('avatar')->nullable();
             $table->enum('status', ['aktif', 'nonaktif', 'suspend'])->default('aktif');
             $table->string('two_factor_secret')->nullable();

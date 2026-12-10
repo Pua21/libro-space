@@ -50,7 +50,7 @@ class BukuController extends Controller
             $statusType = match (strtolower($item->status)) {
                 'tersedia' => 'success',
                 'dipinjam' => 'warning',
-                'rusak' => 'danger',
+                'rusak', 'hilang' => 'danger',
                 default => 'info',
             };
 
@@ -74,7 +74,7 @@ class BukuController extends Controller
 
         $kategoriDb = Kategori::orderBy('nama_kategori')->pluck('nama_kategori')->toArray();
         $kategoriList = array_merge(['Semua Kategori'], $kategoriDb ?: ['Novel', 'Sastra', 'Pengembangan Diri', 'Fiksi Sejarah']);
-        $statusList = ['Semua Status', 'Tersedia', 'Dipinjam', 'Rusak'];
+        $statusList = ['Semua Status', 'Tersedia', 'Dipinjam', 'Rusak', 'Hilang'];
 
         $totalBukuCount = Buku::count();
         $totalBuku = number_format($totalBukuCount, 0, ',', '.');
@@ -126,7 +126,11 @@ class BukuController extends Controller
         }
 
         $nextNum = (Buku::max('id') ?? 0) + 1;
-        $kode = !empty($validated['kode_buku']) ? $validated['kode_buku'] : ('BK-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT));
+        $kode = !empty($validated['kode_buku']) ? $validated['kode_buku'] : ('BK-' . str_pad((string) $nextNum, 3, '0', STR_PAD_LEFT));
+        while (empty($validated['kode_buku']) && Buku::where('kode_buku', $kode)->exists()) {
+            $nextNum++;
+            $kode = 'BK-' . str_pad((string) $nextNum, 3, '0', STR_PAD_LEFT);
+        }
         $isbn = !empty($validated['isbn']) ? $validated['isbn'] : ('978-602-' . rand(100, 999) . '-' . rand(10, 99) . '-' . rand(0, 9));
         $stok = (int) $validated['stok'];
 
@@ -167,7 +171,7 @@ class BukuController extends Controller
             'kategori' => 'required|string|max:100',
             'rak' => 'required|string|max:100',
             'stok' => 'required|integer|min:0|max:9999',
-            'status' => 'required|in:tersedia,dipinjam,rusak,Tersedia,Dipinjam,Rusak',
+            'status' => 'required|in:tersedia,dipinjam,rusak,hilang,Tersedia,Dipinjam,Rusak,Hilang',
         ]);
 
         $kategori = Kategori::firstOrCreate(

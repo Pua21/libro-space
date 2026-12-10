@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
-use App\Models\Petugas;
+use App\Models\Penjaga;
 use App\Models\Anggota;
 use App\Models\Buku;
 use App\Models\Peminjaman;
@@ -21,27 +21,27 @@ class PetugasAnggotaSeeder extends Seeder
     {
         $now = now();
 
-        // 1. PETUGAS KHUSUS DEMO OPERASIONAL (PTG-DEMO-001)
+        // 1. PENJAGA KHUSUS DEMO OPERASIONAL (PNJ-DEMO-001)
         $petugasDemoUser = User::firstOrCreate(
-            ['email' => 'petugas.demo@example.test'],
+            ['email' => 'penjaga.demo@example.test'],
             [
-                'name' => 'Petugas Demo',
-                'username' => 'petugas_demo',
-                'password' => Hash::make('Petugas2026!'),
-                'role' => 'petugas',
+                'name' => 'Penjaga Demo',
+                'username' => 'penjaga_demo',
+                'password' => Hash::make('Penjaga2026!'),
+                'role' => 'penjaga',
                 'avatar' => 'images/avatar-budi.png',
                 'status' => 'aktif',
                 'last_login_at' => $now,
             ]
         );
 
-        Petugas::firstOrCreate(
+        Penjaga::firstOrCreate(
             ['user_id' => $petugasDemoUser->id],
             [
-                'nip' => 'PTG-DEMO-001',
-                'jabatan' => 'Petugas Meja Sirkulasi',
+                'nip' => 'PNJ-DEMO-001',
+                'jabatan' => 'Penjaga Meja Sirkulasi',
                 'divisi' => 'Sirkulasi & Layanan',
-                'no_telepon' => '0215550123',
+                'no_telepon' => '0215550124',
             ]
         );
 

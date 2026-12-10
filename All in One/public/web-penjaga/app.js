@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const D = window.LibroDemo;
 const { esc, icon, money, formatDate } = D;
@@ -68,7 +68,10 @@ function shell(content) {
             return `<div class="shell">
         <aside class="sidebar site-chrome" id="sidebar"><a class="brand" href="#dashboard"><span class="brand-mark">${icon('local_library')}</span><span><span class="brand-label">Libro Space</span><span class="brand-role">Portal Penjaga</span></span></a>
             <nav aria-label="Menu penjaga">${menu}</nav>
-            <div class="sidebar-footer"><div><span class="status-dot"></span>Mode demo lokal</div></div>
+            <div class="sidebar-footer" style="display:flex;flex-direction:column;gap:10px;">
+                <div><span class="status-dot"></span>Terhubung ke Database</div>
+                <button type="button" class="button compact" data-action="logout" style="width:100%;justify-content:center;">${icon('logout')}Keluar</button>
+            </div>
         </aside>
         <button class="mobile-shade" type="button" data-action="menu" aria-label="Tutup menu" tabindex="-1"></button>
         <div class="workspace">
@@ -78,9 +81,9 @@ function shell(content) {
                     <label class="search-box">${icon('search')}<input id="quick-search" name="query" type="search" placeholder="Cari judul, kode buku, atau anggota" aria-label="Pencarian cepat" autocomplete="off" aria-controls="quick-results"></label>
                     <div id="quick-results" class="top-search-results" hidden></div>
                 </form>
-            </div><a class="profile-link" href="#profil"><div><strong>${esc(state.staff.name)}</strong><small>Petugas Sirkulasi</small></div>${staffAvatar}</a></header>
+            </div><div class="flow" style="gap:10px;"><a class="profile-link" href="#profil"><div><strong>${esc(state.staff.name)}</strong><small>Penjaga Sirkulasi</small></div>${staffAvatar}</a><button type="button" class="button compact" data-action="logout" title="Keluar dari akun">${icon('logout')}Keluar</button></div></header>
             <main id="konten" tabindex="-1">${content}</main>
-            <footer class="footer site-chrome"><span>© Libro Space · Portal Penjaga</span><span>Data simulasi perpustakaan</span></footer>
+            <footer class="footer site-chrome"><span>© Libro Space · Portal Penjaga</span><span>Sistem Sirkulasi Real-Time</span></footer>
         </div></div>`;
 }
 
@@ -178,7 +181,8 @@ function returnRows() {
     const { query } = filters.pengembalian;
     const rows = state.loans.filter((loan) => !loan.returnedOn && D.matches(query, loan.id, person(loan.memberId).name, loan.memberId, book(loan.bookId).title))
         .map((loan) => row(`<span class="mono">${esc(loan.id)}</span>`, displayPerson(person(loan.memberId)), esc(book(loan.bookId).title),
-            formatDate(loan.dueOn), loanStatus(loan), btn('Proses', 'return-loan', loan.id, 'compact primary')));
+            formatDate(loan.dueOn), loanStatus(loan),
+            `<div class="flow">${btn('Perpanjang', 'extend-loan', loan.id, 'compact')}${btn('Proses', 'return-loan', loan.id, 'compact primary')}</div>`));
     return table(['Transaksi', 'Anggota', 'Judul', 'Jatuh tempo', 'Status', 'Aksi'], rows, 'Tidak ada pinjaman aktif yang cocok.');
 }
 
@@ -334,14 +338,22 @@ function memberDialog(id) {
 function loanReceipt(loan, heading = 'Detail peminjaman') {
     openDialog(heading, `<dl class="detail-list">${detail('Kode transaksi',loan.id)}${detail('Anggota',person(loan.memberId).name)}
         ${detail('Buku',book(loan.bookId).title)}${detail('Dipinjam',formatDate(loan.openedOn))}${detail('Jatuh tempo',formatDate(loan.dueOn))}
+        ${detail('Perpanjangan', (loan.extensions || 0) + 'x')}
         ${detail('Tanggal kembali',formatDate(loan.returnedOn))}${loan.condition ? detail('Kondisi buku',conditions[loan.condition]) : ''}
-        ${loan.notes ? detail('Catatan',loan.notes) : ''}</dl><div class="dialog-actions">${loan.returnedOn ? '' : btn('Proses pengembalian','return-loan',loan.id)}
+        ${loan.notes ? detail('Catatan',loan.notes) : ''}</dl><div class="dialog-actions">${loan.returnedOn ? '' : btn('Perpanjang','extend-loan',loan.id) + btn('Proses pengembalian','return-loan',loan.id)}
         ${btn('Cetak bukti','print-dialog','','primary','print')}</div>`);
 }
 
 function projectedFine(loan, condition, data = state) {
-    const late = D.overdue(data, loan) * D.dailyFine;
-    const conditionFee = { baik: 0, rusak_ringan: 5000, rusak_berat: 20000, hilang: D.book(data, loan.bookId).price }[condition];
+    const rules = data.rules || {};
+    const daily = rules.denda_harian ?? D.dailyFine;
+    const grace = rules.grace_period ?? 1;
+    const rawLate = D.overdue(data, loan);
+    const billableLate = rawLate > grace ? (rawLate - grace) : 0;
+    const late = billableLate * daily;
+    const rusakRingan = rules.denda_rusak_ringan ?? 50000;
+    const hilang = rules.denda_hilang ?? 100000;
+    const conditionFee = { baik: 0, rusak_ringan: rusakRingan, rusak_berat: hilang, hilang }[condition] ?? 0;
     return { late, conditionFee, total: late + conditionFee };
 }
 
@@ -369,49 +381,100 @@ function fineReceipt(fine) {
         <div class="dialog-actions">${btn('Cetak bukti','print-dialog','','primary','print')}</div>`);
 }
 
-const syncStaffBackend = (url, body) => {
-    if (!window.__LIBRO_DB_STATE__) return;
+async function syncStaffBackend(url, body) {
+    if (!window.__LIBRO_DB_STATE__) return null;
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    fetch(url, {
+    const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
         body: JSON.stringify(body),
-    }).catch((err) => console.warn('Sync warning:', err));
-};
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || payload.success === false) {
+        const firstErr = payload.errors ? Object.values(payload.errors).flat()[0] : null;
+        throw new Error(firstErr || payload.message || 'Gagal menyinkronkan data ke server.');
+    }
+    if (payload.state) {
+        D.replaceState(payload.state);
+        state = D.read();
+    }
+    return payload;
+}
 
-function saveBorrowing() {
+function submitLogout() {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/logout';
+    const token = document.createElement('input');
+    token.type = 'hidden';
+    token.name = '_token';
+    token.value = csrf;
+    form.appendChild(token);
+    document.body.appendChild(form);
+    form.submit();
+}
+
+async function extendBorrowing(id) {
+    if (window.__LIBRO_DB_STATE__) {
+        const res = await syncStaffBackend('/penjaga/api/extend', { loanId: id });
+        if (dialog.open) dialog.close();
+        render();
+        showToast('Pinjaman ' + id + ' diperpanjang hingga ' + formatDate(res.dueOn) + '.');
+        return;
+    }
+    const newDue = D.update((data) => {
+        const loan = data.loans.find((entry) => entry.id === id);
+        if (!loan || loan.returnedOn) throw new Error('Pinjaman sudah selesai.');
+        loan.dueOn = D.addDays(loan.dueOn, D.loanDays);
+        loan.extensions = (loan.extensions || 0) + 1;
+        return loan.dueOn;
+    });
+    if (dialog.open) dialog.close();
+    render();
+    showToast('Pinjaman ' + id + ' diperpanjang hingga ' + formatDate(newDue) + '.');
+}
+
+async function saveBorrowing() {
     const memberSnapshot = draft.member;
     const booksSnapshot = [...draft.books];
-    const [id, ...others] = D.update((data) => {
-        const reasons = blockers(data, draft.member, draft.books);
-        if (reasons.length) throw new Error(reasons.join(' '));
-        if (!draft.books.length) throw new Error('Tambahkan minimal satu buku.');
-        return draft.books.map((itemId) => {
-            const item = D.book(data,itemId);
-            item.stock -= 1;
-            item.popularity += 1;
-            const id = D.nextId(data,'PJ');
-            const dueOn = D.addDays(data.today,D.loanDays);
-            data.loans.push({ id, memberId: draft.member, bookId: itemId, openedOn: data.today, dueOn, returnedOn: null, condition: null, extensions: 0 });
-            D.notify(data,draft.member,'Peminjaman baru',item.title + ' jatuh tempo ' + formatDate(dueOn) + '.', 'info','outbox');
-            return id;
+    if (!booksSnapshot.length) throw new Error('Tambahkan minimal satu buku.');
+
+    let savedCodes = [];
+    if (window.__LIBRO_DB_STATE__) {
+        const res = await syncStaffBackend('/penjaga/api/loan', { memberId: memberSnapshot, bookIds: booksSnapshot });
+        savedCodes = res.codes || [];
+    } else {
+        savedCodes = D.update((data) => {
+            const reasons = blockers(data, draft.member, draft.books);
+            if (reasons.length) throw new Error(reasons.join(' '));
+            return draft.books.map((itemId) => {
+                const item = D.book(data,itemId);
+                item.stock -= 1;
+                item.popularity += 1;
+                const id = D.nextId(data,'PJ');
+                const dueOn = D.addDays(data.today,D.loanDays);
+                data.loans.push({ id, memberId: draft.member, bookId: itemId, openedOn: data.today, dueOn, returnedOn: null, condition: null, extensions: 0 });
+                D.notify(data,draft.member,'Peminjaman baru',item.title + ' jatuh tempo ' + formatDate(dueOn) + '.', 'info','outbox');
+                return id;
+            });
         });
-    });
+    }
+    const [id, ...others] = savedCodes;
     draft.member = '';
     draft.books = [];
-    syncStaffBackend('/penjaga/api/loan', { memberId: memberSnapshot, bookIds: booksSnapshot });
     render();
-    showToast('Tersimpan: ' + [id,...others].join(', ') + '.');
+    showToast('Tersimpan: ' + savedCodes.join(', ') + '.');
     if (others.length) {
-        openDialog('Bukti peminjaman', `<div class="stack">${[id,...others].map((code) => `<p><strong>${code}</strong> · ${esc(book(findLoan(code).bookId).title)}<br><span class="muted">Jatuh tempo ${formatDate(findLoan(code).dueOn)}</span></p>`).join('')}</div><div class="dialog-actions">${btn('Cetak bukti','print-dialog','','primary','print')}</div>`);
-    } else {
+        openDialog('Bukti peminjaman', `<div class="stack">${savedCodes.map((code) => `<p><strong>${code}</strong> · ${esc(book(findLoan(code).bookId).title)}<br><span class="muted">Jatuh tempo ${formatDate(findLoan(code).dueOn)}</span></p>`).join('')}</div><div class="dialog-actions">${btn('Cetak bukti','print-dialog','','primary','print')}</div>`);
+    } else if (id && findLoan(id)) {
         loanReceipt(findLoan(id),'Bukti peminjaman');
     }
 }
 
-function handleForm(form) {
+async function handleForm(form) {
     const id = form.dataset.id;
-    const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
+    const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]));
     switch (form.dataset.form) {
         case 'quick-search': {
             if (!values.query) return;
@@ -436,83 +499,88 @@ function handleForm(form) {
             return;
         }
         case 'save-book':
-            D.update((data) => {
-                if (!values.title || !values.author || !values.category || !values.rack) throw new Error('Lengkapi judul, pengarang, kategori, dan rak.');
-                if (data.books.some((item) => item.isbn === values.isbn && item.id !== id)) throw new Error('ISBN sudah tercatat.');
-                const updates = { ...values, price: Number(values.price), stock: Number(values.stock), year: Number(values.year) };
-                if (id) Object.assign(D.book(data,id), updates);
-                else data.books.push({ id: D.nextId(data,'BK'), ...updates, cover: null, popularity: 0, description: '' });
-            });
-            syncStaffBackend('/penjaga/api/book', { id: id || null, ...values });
+            if (window.__LIBRO_DB_STATE__) {
+                await syncStaffBackend('/penjaga/api/book', { id: id || null, ...values });
+            } else {
+                D.update((data) => {
+                    if (!values.title || !values.author || !values.category || !values.rack) throw new Error('Lengkapi judul, pengarang, kategori, dan rak.');
+                    if (data.books.some((item) => item.isbn === values.isbn && item.id !== id)) throw new Error('ISBN sudah tercatat.');
+                    const updates = { ...values, price: Number(values.price), stock: Number(values.stock), year: Number(values.year) };
+                    if (id) Object.assign(D.book(data,id), updates);
+                    else data.books.push({ id: D.nextId(data,'BK'), ...updates, cover: null, popularity: 0, description: '' });
+                });
+            }
             break;
         case 'save-member':
-            D.update((data) => {
-                if (!values.name || !values.phone) throw new Error('Nama dan telepon wajib diisi.');
-                const registeredOn = id ? D.person(data,id).registeredOn : data.today;
-                if (values.expiresOn < registeredOn) throw new Error('Masa berlaku harus sesudah tanggal registrasi.');
-                if (data.members.some((item) => item.id !== id && item.email.toLowerCase() === values.email.toLowerCase())) throw new Error('Email sudah tercatat.');
-                if (id) Object.assign(D.person(data,id), values);
-                else data.members.push({ id: D.nextId(data,'AGT'), ...values, registeredOn: data.today });
-            });
-            syncStaffBackend('/penjaga/api/member', { id: id || null, ...values });
+            if (window.__LIBRO_DB_STATE__) {
+                await syncStaffBackend('/penjaga/api/member', { id: id || null, ...values });
+            } else {
+                D.update((data) => {
+                    if (!values.name || !values.phone) throw new Error('Nama dan telepon wajib diisi.');
+                    const registeredOn = id ? D.person(data,id).registeredOn : data.today;
+                    if (values.expiresOn < registeredOn) throw new Error('Masa berlaku harus sesudah tanggal registrasi.');
+                    if (data.members.some((item) => item.id !== id && item.email.toLowerCase() === values.email.toLowerCase())) throw new Error('Email sudah tercatat.');
+                    if (id) Object.assign(D.person(data,id), values);
+                    else data.members.push({ id: D.nextId(data,'AGT'), ...values, registeredOn: data.today });
+                });
+            }
             break;
         case 'save-return':
-            D.update((data) => {
-                const loan = data.loans.find((entry) => entry.id === id);
-                if (!loan || loan.returnedOn) throw new Error('Peminjaman sudah dikembalikan.');
-                loan.returnedOn = data.today;
-                loan.condition = values.condition;
-                loan.notes = values.notes;
-                const item = D.book(data, loan.bookId);
-                if (loan.condition === 'baik') {
-                    const wasUnavailable = item.stock === 0;
-                    item.stock += 1;
-                    if (wasUnavailable) {
-                        for (const reminder of data.reminders.filter((entry) => entry.bookId === item.id)) {
-                            D.notify(data,reminder.memberId,'Buku tersedia',item.title + ' kembali tersedia di katalog.','success','menu_book');
-                        }
-                        data.reminders = data.reminders.filter((entry) => entry.bookId !== item.id);
-                    }
-                }
-                const { total, late, conditionFee } = projectedFine(loan,loan.condition,data);
-                if (total) data.fines.push({ id: D.nextId(data,'DN'), memberId: loan.memberId, loanId: loan.id, total, late, conditionFee, recordedOn: data.today, paidOn: null, method: null, tender: null });
-                D.notify(data,loan.memberId,'Pengembalian tercatat',item.title + ' sudah dikembalikan.' + (total ? ' Tagihan denda ' + money(total) + '.' : ''),'success','move_to_inbox');
-            });
-            syncStaffBackend('/penjaga/api/return', { loanId: id, condition: values.condition, notes: values.notes || '' });
+            if (window.__LIBRO_DB_STATE__) {
+                await syncStaffBackend('/penjaga/api/return', { loanId: id, condition: values.condition, notes: values.notes || '' });
+            } else {
+                D.update((data) => {
+                    const loan = data.loans.find((entry) => entry.id === id);
+                    if (!loan || loan.returnedOn) throw new Error('Peminjaman sudah dikembalikan.');
+                    loan.returnedOn = data.today;
+                    loan.condition = values.condition;
+                    loan.notes = values.notes;
+                    const item = D.book(data, loan.bookId);
+                    if (loan.condition === 'baik') item.stock += 1;
+                    const { total, late, conditionFee } = projectedFine(loan,loan.condition,data);
+                    if (total) data.fines.push({ id: D.nextId(data,'DN'), memberId: loan.memberId, loanId: loan.id, total, late, conditionFee, recordedOn: data.today, paidOn: null, method: null, tender: null });
+                });
+            }
             dialog.close();
             render();
-            showToast('Pengembalian tercatat.');
-            loanReceipt(findLoan(id),'Bukti pengembalian');
+            showToast('Pengembalian tercatat di database.');
+            if (findLoan(id)) loanReceipt(findLoan(id),'Bukti pengembalian');
             return;
         case 'save-fine':
-            D.update((data) => {
-                const fine = data.fines.find((entry) => entry.id === id);
-                const tender = Number(values.tender);
-                if (!fine || fine.paidOn) throw new Error('Tagihan sudah lunas.');
-                if (tender < fine.total) throw new Error('Nominal pembayaran kurang.');
-                Object.assign(fine, { paidOn: data.today, tender, method: values.method });
-                D.notify(data,fine.memberId,'Denda lunas','Pembayaran ' + fine.id + ' sebesar ' + money(fine.total) + ' sudah dicatat.','success','receipt_long');
-            });
-            syncStaffBackend('/penjaga/api/fine', { fineId: id, method: values.method, tender: Number(values.tender) });
+            if (window.__LIBRO_DB_STATE__) {
+                await syncStaffBackend('/penjaga/api/fine', { fineId: id, method: values.method, tender: Number(values.tender) });
+            } else {
+                D.update((data) => {
+                    const fine = data.fines.find((entry) => entry.id === id);
+                    const tender = Number(values.tender);
+                    if (!fine || fine.paidOn) throw new Error('Tagihan sudah lunas.');
+                    if (tender < fine.total) throw new Error('Nominal pembayaran kurang.');
+                    Object.assign(fine, { paidOn: data.today, tender, method: values.method });
+                });
+            }
             dialog.close();
             render();
-            showToast('Pembayaran tercatat.');
-            fineReceipt(findFine(id));
+            showToast('Pembayaran denda tercatat lunas.');
+            if (findFine(id)) fineReceipt(findFine(id));
             return;
-        case 'save-staff':
+        case 'save-staff': {
             const staffFileInput = form.querySelector('#staffDialogAvatarInput');
             if (staffFileInput && staffFileInput.files?.[0]) {
-                handleStaffAvatarChange({ target: staffFileInput });
+                await handleStaffAvatarChange({ target: staffFileInput });
             }
-            D.update((data) => { Object.assign(data.staff, values); });
-            syncStaffBackend('/penjaga/api/staff', { email: values.email, phone: values.phone });
+            if (window.__LIBRO_DB_STATE__) {
+                await syncStaffBackend('/penjaga/api/staff', { email: values.email, phone: values.phone });
+            } else {
+                D.update((data) => { Object.assign(data.staff, values); });
+            }
             break;
+        }
         default:
             return;
     }
     dialog.close();
     render();
-    showToast('Perubahan disimpan.');
+    showToast('Perubahan disimpan ke database.');
 }
 
 function exportReport() {
@@ -555,7 +623,9 @@ const actions = {
     'edit-book': bookDialog,
     'edit-member': memberDialog,
     'loan-detail': (id) => loanReceipt(findLoan(id)),
+    'extend-loan': extendBorrowing,
     'return-loan': (id) => returnDialog(findLoan(id)),
+    'logout': submitLogout,
     'pay-fine': (id) => payDialog(findFine(id)),
     'fine-receipt': (id) => fineReceipt(findFine(id)),
     'save-loan': saveBorrowing,
@@ -653,16 +723,16 @@ document.addEventListener('click', (event) => {
     if (event.target.closest('.sidebar a') && document.querySelector('.sidebar.open')) menuToggle();
     const item = event.target.closest('[data-action]');
     if (item) {
-        try { actions[item.dataset.action]?.(item.dataset.id, item); }
-        catch (error) { showToast(error.message,true); }
+        Promise.resolve().then(() => actions[item.dataset.action]?.(item.dataset.id, item))
+            .catch((error) => showToast(error.message, true));
     }
     if (!event.target.closest('.search-wrap')) document.querySelector('#quick-results').hidden = true;
 });
 document.addEventListener('submit', (event) => {
     if (!event.target.dataset.form) return;
     event.preventDefault();
-    try { handleForm(event.target); }
-    catch (error) { showToast(error.message,true); }
+    Promise.resolve().then(() => handleForm(event.target))
+        .catch((error) => showToast(error.message, true));
 });
 document.addEventListener('input', (event) => {
     if (event.target.id === 'quick-search') updateQuickResults(event.target.value);

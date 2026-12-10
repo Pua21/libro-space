@@ -250,10 +250,10 @@
             <p class="text-xs text-[#64748b] font-medium mt-0.5">Aktivitas peminjaman dan sirkulasi hari ini</p>
         </div>
         <div class="flex items-center gap-3">
-            <button onclick="openAddTransactionModal()" class="bg-[#554fed] hover:bg-[#4338ca] text-white text-xs font-bold px-4 py-2.5 rounded-full flex items-center gap-1.5 shadow-md shadow-indigo-500/20 transition-all">
+            <a href="{{ route('peminjaman.index') }}" class="bg-[#554fed] hover:bg-[#4338ca] text-white text-xs font-bold px-4 py-2.5 rounded-full flex items-center gap-1.5 shadow-md shadow-indigo-500/20 transition-all">
                 <i class="bi bi-plus-lg"></i>
                 <span>Tambah Transaksi</span>
-            </button>
+            </a>
             <a href="{{ route('peminjaman.index') }}" class="bg-white hover:bg-gray-50 border border-gray-200 text-xs font-semibold text-[#1e293b] px-4 py-2.5 rounded-full transition-all flex items-center gap-1">
                 <span>Lihat Seluruh Data</span>
                 <i class="bi bi-chevron-right text-[10px] text-gray-400"></i>
@@ -343,7 +343,7 @@
                     <td class="py-3.5 px-3 text-center">
                         <div class="inline-flex items-center gap-2">
                             @if ($row['status'] == 'Dipinjam')
-                                <button onclick="quickReturnLoan(this, '{{ $row['anggota'] }}', '{{ $row['judul_buku'] }}')" title="Kembalikan" class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 flex items-center justify-center transition-colors">
+                                <button onclick="quickReturnLoan(this, {{ $row['id'] ?? 0 }}, '{{ $row['anggota'] }}', '{{ $row['judul_buku'] }}')" title="Kembalikan" class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 flex items-center justify-center transition-colors">
                                     <i class="bi bi-arrow-left-right text-xs"></i>
                                 </button>
                                 <button onclick="showLoanDetail('{{ $row['anggota'] }}', '{{ $row['nim'] }}', '{{ $row['judul_buku'] }}', '{{ $row['kode_rak'] }}', '{{ $row['tgl_pinjam'] }}', '{{ $row['jatuh_tempo'] }}', '{{ $row['status'] }}')" title="Detail" class="w-8 h-8 rounded-full bg-gray-50 text-gray-400 hover:bg-gray-100 flex items-center justify-center transition-colors">
@@ -751,21 +751,28 @@
         showToast('Transaksi peminjaman berhasil ditambahkan!');
     }
 
-    function quickReturnLoan(btn, member, book) {
-        const row = btn.closest('tr');
-        const statusCell = row.querySelector('.loan-status-cell');
-        statusCell.innerHTML = `
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#10b981] bg-[#ecfdf5]">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
-                Kembali
-            </span>
-        `;
-        btn.outerHTML = `
-            <button onclick="printLoanReceipt('${member}', 'MHS', '${book}', 'Hari ini', 'Hari ini')" title="Cetak Bukti" class="w-8 h-8 rounded-full bg-gray-50 text-gray-500 hover:bg-gray-100 flex items-center justify-center transition-colors">
-                <i class="bi bi-printer text-xs"></i>
-            </button>
-        `;
-        showToast(`Buku "${book}" untuk ${member} berhasil diproses kembali!`);
+    async function quickReturnLoan(btn, peminjamanId, member, book) {
+        if (!peminjamanId) {
+            window.location.href = "{{ route('pengembalian.index') }}";
+            return;
+        }
+        if (!confirm(`Proses pengembalian buku "${book}" milik ${member} dalam kondisi baik?`)) return;
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        try {
+            const res = await fetch("{{ route('pengembalian.store') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ peminjaman_id: peminjamanId, kondisi_buku: 'baik', catatan_pemeriksaan: 'Pengembalian cepat dari Dashboard Admin' })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal memproses pengembalian.');
+            }
+            showToast(data.message || `Buku "${book}" berhasil dikembalikan!`);
+            setTimeout(() => window.location.reload(), 600);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 
     function showLoanDetail(member, nim, book, rack, loanDate, dueDate, status) {

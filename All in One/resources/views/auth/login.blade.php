@@ -246,7 +246,7 @@
 
                     <!-- Switch to Register Callout -->
                     <div class="mt-6 p-3.5 bg-[#f8fafc] border border-gray-100 rounded-2xl flex items-center justify-between gap-3 text-xs">
-                        <span class="text-[#64748b] text-[11px]">Belum memiliki akun Penjaga atau Anggota?</span>
+                        <span class="text-[#64748b] text-[11px]">Belum memiliki akun Anggota perpustakaan?</span>
                         <button type="button" onclick="switchAuthMode('register')" class="text-[#4338ca] font-bold text-[11px] hover:underline whitespace-nowrap">
                             Daftar Sekarang &rarr;
                         </button>
@@ -256,37 +256,22 @@
 
                 <!-- ================= SECTION 2: REGISTER FORM ================= -->
                 <div id="sectionRegister" class="hidden">
-                    <!-- ROLE SELECTOR TABS FOR REGISTRATION (PENJAGA & ANGGOTA) -->
+                    <!-- REGISTRATION NOTICE (ANGGOTA ONLY PER WBS 4.2) -->
                     <div class="mb-5">
                         <div class="flex items-center justify-between mb-2">
-                            <label class="block text-[11px] font-bold text-[#475569] uppercase tracking-wider">Pilih Jenis Akun Pendaftaran:</label>
-                            <span class="text-[10px] text-gray-400">Admin dibuat oleh Super Admin</span>
+                            <label class="block text-[11px] font-bold text-[#475569] uppercase tracking-wider">Pendaftaran Mandiri Anggota</label>
+                            <span class="text-[10px] text-gray-400">Akun Admin & Penjaga dibuat oleh Admin</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#f8fafc] border border-gray-100 rounded-2xl">
-                            <!-- Option 1: Penjaga Baru -->
-                            <button type="button" 
-                                    onclick="selectRegisterRole('penjaga')" 
-                                    id="btnRegRolePenjaga"
-                                    class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all role-badge-active">
-                                <i class="bi bi-person-badge text-sm"></i>
-                                <span>Penjaga Baru</span>
-                            </button>
-
-                            <!-- Option 2: Anggota Baru -->
-                            <button type="button" 
-                                    onclick="selectRegisterRole('anggota')" 
-                                    id="btnRegRoleAnggota"
-                                    class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80">
-                                <i class="bi bi-person-vcard text-sm"></i>
-                                <span>Anggota Baru</span>
-                            </button>
+                        <div class="p-2.5 bg-[#eef2ff] border border-indigo-100 rounded-2xl flex items-center gap-2.5 text-xs text-[#3730a3] font-semibold">
+                            <i class="bi bi-person-vcard text-base"></i>
+                            <span>Registrasi Anggota Pemustaka Baru</span>
                         </div>
                     </div>
 
                     <!-- REGISTRATION FORM -->
                     <form id="formRegister" onsubmit="handleRegisterSubmit(event)" class="space-y-3.5">
                         @csrf
-                        <input type="hidden" name="role" id="registerRoleInput" value="penjaga">
+                        <input type="hidden" name="role" id="registerRoleInput" value="anggota">
 
                         <!-- Field 1: Nama Lengkap & Username (2 Cols) -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -332,8 +317,8 @@
                             </div>
                         </div>
 
-                        <!-- DYNAMIC FIELDS: PENJAGA ONLY -->
-                        <div id="fieldsPenjaga" class="space-y-3">
+                        <!-- DYNAMIC FIELDS: PENJAGA ONLY (DISABLED FOR PUBLIC) -->
+                        <div id="fieldsPenjaga" class="space-y-3 hidden">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
                                     <label class="block text-[11px] font-bold text-[#334155] mb-1">NIP / ID Staf (Opsional)</label>
@@ -366,7 +351,7 @@
                         </div>
 
                         <!-- DYNAMIC FIELDS: ANGGOTA ONLY -->
-                        <div id="fieldsAnggota" class="space-y-3 hidden">
+                        <div id="fieldsAnggota" class="space-y-3">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-[11px] font-bold text-[#334155] mb-1">Jenis Keanggotaan *</label>
@@ -496,7 +481,7 @@
     <script>
         let currentAuthMode = 'login';
         let currentLoginRole = 'admin';
-        let currentRegisterRole = 'penjaga';
+        let currentRegisterRole = 'anggota';
 
         // Switch between Login and Register Mode
         function switchAuthMode(mode) {
@@ -520,8 +505,8 @@
                 btnLogin.className = "px-3.5 py-1.5 rounded-lg transition-all text-[#64748b] hover:text-[#0f172a]";
                 secLogin.classList.add('hidden');
                 secRegister.classList.remove('hidden');
-                title.innerText = "Pendaftaran Akun Baru";
-                subtitle.innerText = "Daftarkan diri Anda sebagai staf Penjaga atau Anggota pemustaka";
+                title.innerText = "Pendaftaran Anggota Baru";
+                subtitle.innerText = "Daftarkan diri Anda sebagai Anggota pemustaka Libro Space";
             }
         }
 

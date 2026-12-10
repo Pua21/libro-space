@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 use App\Http\Controllers\Concerns\LogsActivity;
+use App\Services\SirkulasiService;
 use App\Models\User;
 use App\Models\Penjaga;
 use App\Models\Anggota;
@@ -25,34 +26,26 @@ class PenjagaPortalController extends Controller
 {
     use LogsActivity;
 
-    protected function resolveGuardUser(): ?User
+    public function __construct(protected SirkulasiService $sirkulasi)
     {
-        $user = Auth::user();
-        if (!$user && session()->has('authenticated_user')) {
-            $user = User::with('penjaga')->find(session('authenticated_user.id'));
-        }
-        if (!$user) {
-            $user = User::with('penjaga')->where('role', 'penjaga')->first() ?? User::with('penjaga')->first();
-        }
-        return $user;
     }
 
-    public function index()
+    protected function resolveStaffUser(): User
     {
-        $guardUser = $this->resolveGuardUser();
-        $penjaga = $guardUser?->penjaga;
+        $user = Auth::user();
+        if (!$user) {
+            abort(401, 'Silakan login terlebih dahulu.');
+        }
+        return $user->loadMissing('penjaga');
+    }
 
-        $coverMap = [
-            'Laskar Pelangi' => 'laskar',
-            'Filosofi Teras' => 'filosofi',
-            'Cantik Itu Luka' => 'cantik',
-            'Atomic Habits' => 'atomic',
-            'Sapiens' => 'sapiens',
-            'Negeri 5 Menara' => 'negeri',
-            'Bumi Manusia' => 'bumi',
-        ];
+    protected function buildPortalState(): array
+    {
+        $staffUser = $this->resolveStaffUser();
+        $penjaga = $staffUser->penjaga;
+        $rules = $this->sirkulasi->getRules();
 
-        $books = Buku::with(['kategori', 'pengarang', 'rak'])->orderBy('id')->get()->map(function ($b) use ($coverMap) {
+        $books = Buku::with(['kategori', 'pengarang', 'rak'])->orderBy('id')->get()->map(function ($b) {
             return [
                 'id' => $b->kode_buku,
                 'db_id' => $b->id,
@@ -63,7 +56,7 @@ class PenjagaPortalController extends Controller
                 'rack' => $b->rak->kode_rak ?? 'A-01',
                 'stock' => (int) $b->stok_tersedia,
                 'price' => (int) $b->harga_asli,
-                'cover' => $coverMap[$b->judul] ?? null,
+                'cover' => $this->sirkulasi->resolveCoverKey($b->judul),
                 'year' => (int) ($b->tahun_terbit ?? 2020),
                 'popularity' => 50,
                 'description' => $b->sinopsis ?? '',
@@ -93,7 +86,7 @@ class PenjagaPortalController extends Controller
                 'memberId' => $l->anggota->no_anggota ?? 'AGT-0001',
                 'bookId' => $l->buku->kode_buku ?? 'BK-001',
                 'openedOn' => $l->tgl_pinjam ? $l->tgl_pinjam->format('Y-m-d') : date('Y-m-d'),
-                'dueOn' => $l->jatuh_tempo ? $l->jatuh_tempo->format('Y-m-d') : date('Y-m-d', strtotime('+14 days')),
+                'dueOn' => $l->jatuh_tempo ? $l->jatuh_tempo->format('Y-m-d') : date('Y-m-d', strtotime('+7 days')),
                 'extensions' => (int) $l->jumlah_perpanjangan,
                 'returnedOn' => $l->tgl_kembali_aktual ? $l->tgl_kembali_aktual->format('Y-m-d') : null,
                 'condition' => $l->pengembalian?->kondisi_buku,
@@ -118,11 +111,12 @@ class PenjagaPortalController extends Controller
             ];
         })->values()->toArray();
 
-        $rawAvatar = $guardUser?->avatar;
-        $guardAvatar = ($rawAvatar && !str_contains($rawAvatar, 'avatar-')) ? asset($rawAvatar) : null;
+        $rawAvatar = $staffUser->avatar;
+        $staffAvatar = ($rawAvatar && !str_contains($rawAvatar, 'avatar-')) ? asset($rawAvatar) : null;
 
-        $portalState = [
+        return [
             'today' => date('Y-m-d'),
+            'rules' => $rules,
             'books' => $books,
             'members' => $members,
             'loans' => $loans,
@@ -131,12 +125,12 @@ class PenjagaPortalController extends Controller
             'reservations' => [],
             'reminders' => [],
             'staff' => [
-                'name' => $guardUser->name ?? 'Penjaga Demo',
+                'name' => $staffUser->name,
                 'unit' => $penjaga->divisi ?? 'Sirkulasi & Layanan',
-                'email' => $guardUser->email ?? 'penjaga.demo@example.test',
-                'phone' => $penjaga->no_telepon ?? '0215550124',
-                'nip' => $penjaga->nip ?? 'PNJ-DEMO-001',
-                'avatar' => $guardAvatar,
+                'email' => $staffUser->email,
+                'phone' => $penjaga->no_telepon ?? '-',
+                'nip' => $penjaga->nip ?? 'PNJ-001',
+                'avatar' => $staffAvatar,
             ],
             'sequences' => [
                 'PJ' => (Peminjaman::max('id') ?? 0) + 1,
@@ -147,8 +141,20 @@ class PenjagaPortalController extends Controller
                 'AGT' => (Anggota::max('id') ?? 0) + 1,
             ],
         ];
+    }
 
+    public function index()
+    {
+        $portalState = $this->buildPortalState();
         return view('penjaga.portal', compact('portalState'));
+    }
+
+    public function state()
+    {
+        return response()->json([
+            'success' => true,
+            'state' => $this->buildPortalState(),
+        ]);
     }
 
     public function saveBook(Request $request)
@@ -167,7 +173,7 @@ class PenjagaPortalController extends Controller
 
         $kategori = Kategori::firstOrCreate(
             ['nama_kategori' => $validated['category']],
-            ['kode_kategori' => 'KAT-' . rand(100, 999)]
+            ['kode_kategori' => $this->sirkulasi->nextUniqueCode(Kategori::class, 'kode_kategori', 'KAT-', 3)]
         );
         $pengarang = Pengarang::firstOrCreate(['nama_pengarang' => $validated['author']]);
         $penerbit = Penerbit::firstOrCreate(['nama_penerbit' => 'Gramedia Pustaka Utama']);
@@ -185,17 +191,20 @@ class PenjagaPortalController extends Controller
                 'rak_id' => $rak->id,
                 'isbn' => $validated['isbn'],
                 'stok_tersedia' => $validated['stock'],
-                'total_stok' => max($validated['stock'] + $existing->stok_dipinjam, $validated['stock']),
+                'total_stok' => max($validated['stock'] + $existing->stok_dipinjam + $existing->stok_rusak, $validated['stock']),
                 'harga_asli' => $validated['price'],
                 'tahun_terbit' => $validated['year'],
                 'status' => $validated['stock'] > 0 ? 'tersedia' : 'dipinjam',
             ]);
             $this->recordActivity('Data Buku', 'Ubah', 'memperbarui data buku dari Portal Penjaga', $existing->kode_buku);
-            return response()->json(['success' => true, 'kode' => $existing->kode_buku]);
+            return response()->json(['success' => true, 'kode' => $existing->kode_buku, 'state' => $this->buildPortalState()]);
         }
 
-        $nextNum = (Buku::max('id') ?? 0) + 1;
-        $kode = 'BK-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+        if (Buku::where('isbn', $validated['isbn'])->exists()) {
+            return response()->json(['success' => false, 'message' => 'ISBN sudah tercatat di database.'], 422);
+        }
+
+        $kode = $this->sirkulasi->nextUniqueCode(Buku::class, 'kode_buku', 'BK-', 3);
         $book = Buku::create([
             'kode_buku' => $kode,
             'isbn' => $validated['isbn'],
@@ -208,10 +217,12 @@ class PenjagaPortalController extends Controller
             'harga_asli' => $validated['price'],
             'total_stok' => $validated['stock'],
             'stok_tersedia' => $validated['stock'],
+            'stok_dipinjam' => 0,
+            'stok_rusak' => 0,
             'status' => $validated['stock'] > 0 ? 'tersedia' : 'dipinjam',
         ]);
         $this->recordActivity('Data Buku', 'Tambah', 'menambahkan buku baru dari Portal Penjaga', $book->kode_buku);
-        return response()->json(['success' => true, 'kode' => $book->kode_buku]);
+        return response()->json(['success' => true, 'kode' => $book->kode_buku, 'state' => $this->buildPortalState()]);
     }
 
     public function saveMember(Request $request)
@@ -221,19 +232,26 @@ class PenjagaPortalController extends Controller
             'name' => 'required|string|max:150',
             'email' => 'required|email|max:100',
             'type' => 'required|string',
-            'status' => 'required|string',
+            'status' => 'required|in:aktif,nonaktif,suspend,Aktif,Nonaktif,Suspend',
             'phone' => 'required|string|max:20',
             'unit' => 'nullable|string|max:100',
             'expiresOn' => 'required|date',
             'address' => 'nullable|string|max:500',
         ]);
 
+        $normalizedStatus = strtolower($validated['status']) === 'aktif' ? 'aktif' : 'nonaktif';
+
         $existing = !empty($validated['id']) ? Anggota::with('user')->where('no_anggota', $validated['id'])->first() : null;
         if ($existing) {
+            $emailTaken = User::where('email', $validated['email'])->where('id', '!=', $existing->user_id)->exists();
+            if ($emailTaken) {
+                return response()->json(['success' => false, 'message' => 'Email sudah digunakan oleh akun lain.'], 422);
+            }
+
             $existing->user->update([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
-                'status' => strtolower($validated['status']),
+                'status' => $normalizedStatus,
             ]);
             $existing->update([
                 'tipe_anggota' => strtolower($validated['type']),
@@ -243,13 +261,20 @@ class PenjagaPortalController extends Controller
                 'masa_berlaku' => $validated['expiresOn'],
             ]);
             $this->recordActivity('Data Anggota', 'Ubah', 'memperbarui data anggota dari Portal Penjaga', $existing->no_anggota);
-            return response()->json(['success' => true, 'no_anggota' => $existing->no_anggota]);
+            return response()->json(['success' => true, 'no_anggota' => $existing->no_anggota, 'state' => $this->buildPortalState()]);
+        }
+
+        if (User::where('email', $validated['email'])->exists()) {
+            return response()->json(['success' => false, 'message' => 'Email sudah terdaftar di sistem.'], 422);
         }
 
         DB::beginTransaction();
         try {
-            $nextId = (User::max('id') ?? 0) + 1;
-            $noAnggota = 'AGT-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+            $noAnggota = $this->sirkulasi->nextUniqueCode(Anggota::class, 'no_anggota', 'AGT-', 4);
+            while (User::where('username', $noAnggota)->exists()) {
+                $noAnggota = 'AGT-' . rand(1000, 9999);
+            }
+
             $user = User::create([
                 'name' => $validated['name'],
                 'username' => $noAnggota,
@@ -257,7 +282,7 @@ class PenjagaPortalController extends Controller
                 'password' => Hash::make('Anggota2026!'),
                 'role' => 'anggota',
                 'avatar' => 'images/avatar-nabila.png',
-                'status' => strtolower($validated['status']),
+                'status' => $normalizedStatus,
             ]);
             Anggota::create([
                 'user_id' => $user->id,
@@ -272,10 +297,11 @@ class PenjagaPortalController extends Controller
             ]);
             DB::commit();
             $this->recordActivity('Data Anggota', 'Tambah', 'mendaftarkan anggota baru dari Portal Penjaga', $noAnggota);
-            return response()->json(['success' => true, 'no_anggota' => $noAnggota]);
+            return response()->json(['success' => true, 'no_anggota' => $noAnggota, 'state' => $this->buildPortalState()]);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            \Log::error('saveMember failed', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'Gagal menyimpan data anggota.'], 422);
         }
     }
 
@@ -286,45 +312,54 @@ class PenjagaPortalController extends Controller
             'bookIds' => 'required|array|min:1',
         ]);
 
-        $anggota = Anggota::where('no_anggota', $validated['memberId'])->firstOrFail();
-        $penjagaId = $this->resolveGuardUser()?->id ?? User::whereIn('role', ['penjaga', 'admin'])->value('id');
+        $anggota = Anggota::with('user')->where('no_anggota', $validated['memberId'])->firstOrFail();
+        $staffUser = $this->resolveStaffUser();
 
-        DB::beginTransaction();
-        try {
-            $createdCodes = [];
-            foreach ($validated['bookIds'] as $kodeBuku) {
-                $buku = Buku::where('kode_buku', $kodeBuku)->lockForUpdate()->firstOrFail();
-                if ($buku->stok_tersedia < 1) {
-                    throw new \RuntimeException("Stok buku {$buku->judul} habis.");
-                }
-                $nextNum = (Peminjaman::max('id') ?? 0) + 1;
-                $kode = 'PJ-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
-                while (Peminjaman::where('kode_transaksi', $kode)->exists()) {
-                    $nextNum++;
-                    $kode = 'PJ-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
-                }
-
-                Peminjaman::create([
-                    'kode_transaksi' => $kode,
-                    'anggota_id' => $anggota->id,
-                    'buku_id' => $buku->id,
-                    'petugas_id' => $penjagaId,
-                    'tgl_pinjam' => now()->toDateString(),
-                    'jatuh_tempo' => now()->addDays(14)->toDateString(),
-                    'status' => 'dipinjam',
-                ]);
-                $buku->decrement('stok_tersedia');
-                $buku->increment('stok_dipinjam');
-                if ($buku->stok_tersedia <= 0) {
-                    $buku->update(['status' => 'dipinjam']);
-                }
-                $createdCodes[] = $kode;
+        $bukuIds = [];
+        foreach ($validated['bookIds'] as $kodeBuku) {
+            $buku = Buku::where('kode_buku', $kodeBuku)->first();
+            if (!$buku) {
+                return response()->json(['success' => false, 'message' => "Buku {$kodeBuku} tidak ditemukan."], 422);
             }
-            $this->recordActivity('Peminjaman', 'Tambah', 'mencatat peminjaman via Portal Penjaga', implode(', ', $createdCodes));
-            DB::commit();
-            return response()->json(['success' => true, 'codes' => $createdCodes]);
+            $bukuIds[] = $buku->id;
+        }
+
+        try {
+            $createdLoans = $this->sirkulasi->createLoans($anggota, $bukuIds, $staffUser->id);
+            $codes = array_map(fn($l) => $l->kode_transaksi, $createdLoans);
+            $this->recordActivity('Peminjaman', 'Tambah', 'mencatat peminjaman via Portal Penjaga', implode(', ', $codes));
+
+            return response()->json([
+                'success' => true,
+                'codes' => $codes,
+                'state' => $this->buildPortalState(),
+            ]);
+        } catch (\DomainException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
-            DB::rollBack();
+            \Log::error('saveLoan failed', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'Gagal mencatat peminjaman.'], 500);
+        }
+    }
+
+    public function extendLoan(Request $request)
+    {
+        $validated = $request->validate([
+            'loanId' => 'required|string',
+        ]);
+
+        $loan = Peminjaman::where('kode_transaksi', $validated['loanId'])->firstOrFail();
+
+        try {
+            $updated = $this->sirkulasi->extendLoan($loan);
+            $this->recordActivity('Peminjaman', 'Ubah', "memperpanjang pinjaman {$updated->kode_transaksi} via Portal Penjaga", "Jatuh tempo baru: {$updated->jatuh_tempo->format('Y-m-d')}");
+
+            return response()->json([
+                'success' => true,
+                'dueOn' => $updated->jatuh_tempo->format('Y-m-d'),
+                'state' => $this->buildPortalState(),
+            ]);
+        } catch (\DomainException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
@@ -338,68 +373,23 @@ class PenjagaPortalController extends Controller
         ]);
 
         $loan = Peminjaman::with('buku')->where('kode_transaksi', $validated['loanId'])->firstOrFail();
-        if ($loan->status === 'kembali' || Pengembalian::where('peminjaman_id', $loan->id)->exists()) {
-            return response()->json(['success' => true, 'message' => 'Sudah dikembalikan.']);
-        }
+        $staffUser = $this->resolveStaffUser();
 
-        $penjagaId = $this->resolveGuardUser()?->id ?? User::whereIn('role', ['penjaga', 'admin'])->value('id');
-        $today = Carbon::today();
-        $lateDays = max(0, Carbon::parse($loan->jatuh_tempo)->startOfDay()->diffInDays($today, false));
-        $dendaTerlambat = $lateDays * 1000;
-        $dendaKondisi = match ($validated['condition']) {
-            'rusak_ringan' => 5000,
-            'rusak_berat' => 20000,
-            'hilang' => (int) ($loan->buku->harga_asli ?? 100000),
-            default => 0,
-        };
-        $total = $dendaTerlambat + $dendaKondisi;
-
-        DB::beginTransaction();
         try {
-            $nextNum = (Pengembalian::max('id') ?? 0) + 1;
-            $kodeKembali = 'PG-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
-            $pg = Pengembalian::create([
-                'kode_pengembalian' => $kodeKembali,
-                'peminjaman_id' => $loan->id,
-                'petugas_id' => $penjagaId,
-                'tgl_dikembalikan' => $today->toDateString(),
-                'hari_terlambat' => $lateDays,
-                'kondisi_buku' => $validated['condition'],
-                'denda_terlambat' => $dendaTerlambat,
-                'denda_kondisi' => $dendaKondisi,
-                'total_denda' => $total,
-                'catatan_pemeriksaan' => $validated['notes'] ?? null,
-            ]);
-
-            $loan->update(['status' => 'kembali', 'tgl_kembali_aktual' => $today->toDateString()]);
-            if ($loan->buku) {
-                $loan->buku->decrement('stok_dipinjam');
-                if ($validated['condition'] === 'baik') {
-                    $loan->buku->increment('stok_tersedia');
-                    $loan->buku->update(['status' => 'tersedia']);
-                } else {
-                    $loan->buku->increment('stok_rusak');
-                }
-            }
-
-            if ($total > 0) {
-                $dnNum = (DendaPembayaran::max('id') ?? 0) + 1;
-                DendaPembayaran::create([
-                    'no_kuitansi' => 'DN-' . str_pad($dnNum, 4, '0', STR_PAD_LEFT),
-                    'pengembalian_id' => $pg->id,
-                    'anggota_id' => $loan->anggota_id,
-                    'petugas_id' => $penjagaId,
-                    'total_tagihan' => $total,
-                    'status_bayar' => 'tertunggak',
-                ]);
-            }
-
+            $result = $this->sirkulasi->processReturn($loan, $validated['condition'], $staffUser->id, $validated['notes'] ?? null);
             $this->recordActivity('Pengembalian', 'Tambah', 'mencatat pengembalian via Portal Penjaga', $loan->kode_transaksi);
-            DB::commit();
-            return response()->json(['success' => true]);
-        } catch (\Exception $e) {
-            DB::rollBack();
+
+            return response()->json([
+                'success' => true,
+                'fineId' => $result['denda']?->no_kuitansi,
+                'totalFine' => $result['total_denda'],
+                'state' => $this->buildPortalState(),
+            ]);
+        } catch (\DomainException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Exception $e) {
+            \Log::error('saveReturn failed', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'Gagal memproses pengembalian.'], 500);
         }
     }
 
@@ -412,36 +402,35 @@ class PenjagaPortalController extends Controller
         ]);
 
         $fine = DendaPembayaran::where('no_kuitansi', $validated['fineId'])->firstOrFail();
-        $method = str_contains(strtolower($validated['method']), 'qris') ? 'qris_dinamis' : (str_contains(strtolower($validated['method']), 'transfer') ? 'transfer' : 'tunai');
 
-        $fine->update([
-            'metode_bayar' => $method,
-            'uang_diterima' => $validated['tender'],
-            'uang_kembalian' => max(0, $validated['tender'] - $fine->total_tagihan),
-            'status_bayar' => 'lunas',
-            'tgl_bayar' => now(),
-        ]);
+        try {
+            $paid = $this->sirkulasi->payFine($fine, (float) $validated['tender'], $validated['method']);
+            $this->recordActivity('Denda', 'Ubah', 'mencatat pelunasan denda via Portal Penjaga', $paid->no_kuitansi);
 
-        $this->recordActivity('Denda', 'Ubah', 'mencatat pelunasan denda via Portal Penjaga', $fine->no_kuitansi);
-        return response()->json(['success' => true]);
+            return response()->json([
+                'success' => true,
+                'state' => $this->buildPortalState(),
+            ]);
+        } catch (\DomainException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
     }
 
     public function saveStaff(Request $request)
     {
+        $user = $this->resolveStaffUser();
         $validated = $request->validate([
-            'email' => 'required|email|max:100',
+            'email' => 'required|email|max:100|unique:users,email,' . $user->id,
             'phone' => 'required|string|max:20',
         ]);
 
-        $user = $this->resolveGuardUser();
-        if ($user) {
-            $user->update(['email' => $validated['email']]);
-            if ($user->penjaga) {
-                $user->penjaga->update(['no_telepon' => $validated['phone']]);
-            }
-            $this->recordActivity('Profil', 'Ubah', 'memperbarui kontak penjaga via Portal Penjaga', $user->username);
+        $user->update(['email' => $validated['email']]);
+        if ($user->penjaga) {
+            $user->penjaga->update(['no_telepon' => $validated['phone']]);
         }
-        return response()->json(['success' => true]);
+        $this->recordActivity('Profil', 'Ubah', 'memperbarui kontak penjaga via Portal Penjaga', $user->username);
+
+        return response()->json(['success' => true, 'state' => $this->buildPortalState()]);
     }
 
     public function updateAvatar(Request $request)
@@ -451,22 +440,27 @@ class PenjagaPortalController extends Controller
             'avatar_base64' => 'nullable|string',
         ]);
 
-        $user = $this->resolveGuardUser();
+        $user = $this->resolveStaffUser();
         $avatarPath = null;
+        $allowedExts = ['jpeg', 'jpg', 'png', 'webp', 'gif'];
 
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
-            $fileName = 'avatar_penjaga_' . ($user ? $user->id : 'guard') . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $ext = strtolower($file->getClientOriginalExtension());
+            if (!in_array($ext, $allowedExts, true)) {
+                return response()->json(['success' => false, 'message' => 'Format gambar tidak diizinkan.'], 422);
+            }
+            $fileName = 'avatar_penjaga_' . $user->id . '_' . time() . '.' . $ext;
             $path = $file->storeAs('avatars', $fileName, 'public');
             $avatarPath = 'storage/' . $path;
         } elseif ($request->filled('avatar_base64')) {
             $base64 = $request->input('avatar_base64');
-            if (preg_match('/^data:image\/(\w+);base64,/', $base64, $matches)) {
-                $ext = strtolower($matches[1]);
+            if (preg_match('/^data:image\/(jpeg|jpg|png|webp|gif);base64,/', $base64, $matches)) {
+                $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
                 $data = substr($base64, strpos($base64, ',') + 1);
-                $decoded = base64_decode($data);
-                if ($decoded !== false) {
-                    $fileName = 'avatar_penjaga_' . ($user ? $user->id : 'guard') . '_' . time() . '.' . $ext;
+                $decoded = base64_decode($data, true);
+                if ($decoded !== false && strlen($decoded) <= 5 * 1024 * 1024 && @getimagesizefromstring($decoded) !== false) {
+                    $fileName = 'avatar_penjaga_' . $user->id . '_' . time() . '.' . $ext;
                     Storage::disk('public')->put('avatars/' . $fileName, $decoded);
                     $avatarPath = 'storage/avatars/' . $fileName;
                 }
@@ -474,15 +468,13 @@ class PenjagaPortalController extends Controller
         }
 
         if ($avatarPath) {
-            if ($user) {
-                $user->avatar = $avatarPath;
-                $user->save();
+            $user->avatar = $avatarPath;
+            $user->save();
 
-                if (session()->has('authenticated_user')) {
-                    $sess = session('authenticated_user');
-                    $sess['avatar'] = $avatarPath;
-                    session(['authenticated_user' => $sess]);
-                }
+            if (session()->has('authenticated_user')) {
+                $sess = session('authenticated_user');
+                $sess['avatar'] = $avatarPath;
+                session(['authenticated_user' => $sess]);
             }
 
             return response()->json([

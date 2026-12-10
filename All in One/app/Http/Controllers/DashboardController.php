@@ -88,6 +88,7 @@ class DashboardController extends Controller
                 };
                 $isOverdue = $p->status === 'terlambat';
                 return [
+                    'id' => $p->id,
                     'anggota' => $p->anggota->user->name ?? 'Anggota',
                     'nim' => $p->anggota->no_anggota ?? 'AGT-0000',
                     'avatar' => $p->anggota->user->avatar ?? null,

@@ -57,9 +57,9 @@ function shell(content) {
 
     return `<header class="header site-chrome"><div class="header-inner">
         <a class="brand" href="#beranda"><span class="brand-mark">${icon('local_library')}</span><span><b>Libro Space</b><small>Perpustakaan Mandiri</small></span></a>
-        ${menu(false)}<a class="nav-profile" href="#profil" aria-label="Profil anggota"><div><strong>${esc(member.name)}</strong><small class="mono">${esc(member.id)}</small></div>${navAvatar}</a>
+        ${menu(false)}<div class="flow" style="gap:10px;"><a class="nav-profile" href="#profil" aria-label="Profil anggota"><div><strong>${esc(member.name)}</strong><small class="mono">${esc(member.id)}</small></div>${navAvatar}</a><button type="button" class="button compact" data-action="logout" title="Keluar dari akun">${icon('logout')}Keluar</button></div>
         </div></header><main id="konten" tabindex="-1">${content}</main>
-        <footer class="footer site-chrome"><div><span>© Libro Space · Portal Anggota</span><span>Mode demo · Jam layanan 08.00–16.30 WIB</span></div></footer>${menu(true)}`;
+        <footer class="footer site-chrome"><div><span>© Libro Space · Portal Anggota</span><span>Jam layanan 08.00–16.30 WIB</span></div></footer>${menu(true)}`;
 }
 
 function bookArtwork(item) {
@@ -90,7 +90,10 @@ function eligible(data, loan) {
     if (!loan || loan.returnedOn) return 'Pinjaman ini sudah selesai.';
     if (D.person(data,D.memberId).status !== 'aktif' || D.person(data,D.memberId).expiresOn < data.today) return 'Keanggotaan tidak aktif atau sudah berakhir.';
     if (D.overdue(data,loan)) return 'Pinjaman terlambat. Kembalikan buku ke meja sirkulasi.';
-    if (loan.extensions >= 2) return 'Batas dua kali perpanjangan sudah tercapai.';
+    const maxExt = data.rules?.max_perpanjangan ?? 2;
+    if (loan.extensions >= maxExt) return 'Batas ' + maxExt + ' kali perpanjangan sudah tercapai.';
+    const allowWithFine = Boolean(data.rules?.allow_pinjam_denda);
+    if (!allowWithFine && D.outstanding(data,D.memberId).length) return 'Lunasi denda tertunggak terlebih dahulu.';
     return '';
 }
 
@@ -190,11 +193,18 @@ function catalogPage() {
 function bookDetail() {
     const item = getBook(routeId);
     if (!item) return heading('Buku tidak ditemukan') + link('Kembali ke katalog','katalog','primary','arrow_back');
-    const reservation = state.reservations.find((entry) => entry.memberId === D.memberId && entry.bookId === item.id && !entry.cancelled);
-    const reminder = state.reminders.some((entry) => entry.memberId === D.memberId && entry.bookId === item.id);
-    const action = reservation ? link('Lihat reservasi','reservasi','primary','receipt_long') :
-        item.stock ? button('Reservasi buku','reserve-dialog',item.id,'primary','book') :
-            button(reminder ? 'Hapus pengingat' : 'Ingatkan saya', 'toggle-reminder',item.id,'primary','notifications');
+    let action;
+    if (window.__LIBRO_DB_STATE__) {
+        action = item.stock > 0
+            ? `<div class="flow" style="align-items:center;gap:12px;">${link('Tunjukkan Kartu Anggota','kartu','primary','qr_code_2')}<span class="muted">Tersedia ${item.stock} eksemplar di <strong>${esc(item.rack)}</strong> — pinjam di meja sirkulasi.</span></div>`
+            : `<span class="badge warning">Stok sedang dipinjam seluruhnya · Lokasi ${esc(item.rack)}</span>`;
+    } else {
+        const reservation = state.reservations.find((entry) => entry.memberId === D.memberId && entry.bookId === item.id && !entry.cancelled);
+        const reminder = state.reminders.some((entry) => entry.memberId === D.memberId && entry.bookId === item.id);
+        action = reservation ? link('Lihat reservasi','reservasi','primary','receipt_long') :
+            item.stock ? button('Reservasi buku','reserve-dialog',item.id,'primary','book') :
+                button(reminder ? 'Hapus pengingat' : 'Ingatkan saya', 'toggle-reminder',item.id,'primary','notifications');
+    }
     return `<p style="margin-bottom:13px">${link('Kembali ke katalog','katalog','flat compact','arrow_back')}</p>
         <section class="panel book-detail">${bookArtwork(item)}<div class="pad stack">
             <div><div class="flow book-detail-meta">${stockBadge(item)}<p class="mono muted">${esc(item.id)} · ${esc(item.category)}</p></div><h1>${esc(item.title)}</h1><p class="muted">${esc(item.author)}</p></div>
@@ -204,7 +214,10 @@ function bookDetail() {
 }
 
 function loanTabs() {
-    return `<div class="tabs" aria-label="Opsi pinjaman">${[['pinjaman','Aktif'],['riwayat','Riwayat'],['denda','Denda'],['reservasi','Reservasi']].map(([hash,label]) =>
+    const tabItems = window.__LIBRO_DB_STATE__
+        ? [['pinjaman','Aktif'],['riwayat','Riwayat'],['denda','Denda']]
+        : [['pinjaman','Aktif'],['riwayat','Riwayat'],['denda','Denda'],['reservasi','Reservasi']];
+    return `<div class="tabs" aria-label="Opsi pinjaman">${tabItems.map(([hash,label]) =>
         `<a href="#${hash}" ${hash === page ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</div>`;
 }
 
@@ -283,8 +296,10 @@ function profile() {
         </dl>
         <div class="flow">
             ${button('Edit profil','edit-profile','','primary','edit')}
+            ${button('Ubah Kata Sandi','change-password','','','lock')}
             ${button('Ganti Foto Profil','change-avatar','','secondary','photo_camera')}
             ${link('Kartu anggota','kartu','','qr_code_2')}
+            ${button('Keluar','logout','','','logout')}
         </div>
     </section>`;
 }
@@ -354,9 +369,51 @@ function extendDialog(id) {
     const loan = findLoan(id);
     const reason = eligible(state,loan);
     if (reason) throw new Error(reason);
-    openDialog('Konfirmasi perpanjangan', `<p class="muted">Perpanjang pinjaman <strong>${esc(getBook(loan.bookId).title)}</strong> selama 7 hari.</p>
-        <dl class="detail-list">${detail('Tenggat sekarang',formatDate(loan.dueOn))}${detail('Tenggat baru',formatDate(D.addDays(loan.dueOn,7)))}</dl>
+    const extendDays = state.rules?.lama_pinjam_default ?? 7;
+    openDialog('Konfirmasi perpanjangan', `<p class="muted">Perpanjang pinjaman <strong>${esc(getBook(loan.bookId).title)}</strong> selama ${extendDays} hari.</p>
+        <dl class="detail-list">${detail('Tenggat sekarang',formatDate(loan.dueOn))}${detail('Tenggat baru',formatDate(D.addDays(loan.dueOn,extendDays)))}</dl>
         ${dialogActions('Ya, perpanjang','confirm-extend',id)}`);
+}
+
+function passwordDialog() {
+    openDialog('Ubah kata sandi', `<form data-form="change-password" class="stack">
+        <label class="field">Kata sandi lama<input name="old_password" type="password" required></label>
+        <label class="field">Kata sandi baru<input name="new_password" type="password" required minlength="6" placeholder="Minimal 6 karakter"></label>
+        <label class="field">Konfirmasi kata sandi baru<input name="new_password_confirmation" type="password" required minlength="6"></label>
+        <div class="dialog-actions">${button('Batal','close')}<button class="button primary">Simpan kata sandi</button></div></form>`);
+}
+
+async function syncMemberBackend(url, body) {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+        body: JSON.stringify(body),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || payload.success === false) {
+        const firstErr = payload.errors ? Object.values(payload.errors).flat()[0] : null;
+        throw new Error(firstErr || payload.message || 'Gagal menyinkronkan ke server.');
+    }
+    if (payload.state) {
+        D.replaceState(payload.state);
+        state = D.read();
+    }
+    return payload;
+}
+
+function submitMemberLogout() {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/logout';
+    const token = document.createElement('input');
+    token.type = 'hidden';
+    token.name = '_token';
+    token.value = csrf;
+    form.appendChild(token);
+    document.body.appendChild(form);
+    form.submit();
 }
 
 function reserveDialog(id) {
@@ -396,6 +453,8 @@ const actions = {
     'extend-loan': extendDialog,
     'reserve-dialog': reserveDialog,
     'edit-profile': profileDialog,
+    'change-password': passwordDialog,
+    'logout': submitMemberLogout,
     'change-avatar': () => {
         let input = document.getElementById('memberAvatarInput');
         if (!input) {
@@ -416,7 +475,12 @@ const actions = {
             ${detail('Total',money(fine.total))}${detail('Pembayaran',fine.paidOn ? formatDate(fine.paidOn) + ' · ' + fine.method : 'Belum lunas')}</dl>
             <div class="dialog-actions">${button('Tutup','close')}</div>`);
     },
-    'confirm-extend': (id) => {
+    'confirm-extend': async (id) => {
+        if (window.__LIBRO_DB_STATE__) {
+            const res = await syncMemberBackend('/anggota/api/extend', { loanId: id });
+            complete('Pinjaman diperpanjang hingga ' + formatDate(res.dueOn) + '.');
+            return;
+        }
         const date = D.update((data) => {
             const loan = data.loans.find((entry) => entry.id === id && entry.memberId === D.memberId);
             const block = eligible(data,loan);
@@ -426,14 +490,6 @@ const actions = {
             D.notify(data,D.memberId,'Peminjaman diperpanjang',D.book(data,loan.bookId).title + ' jatuh tempo ' + formatDate(loan.dueOn) + '.','success','sync');
             return loan.dueOn;
         });
-        if (window.__LIBRO_DB_STATE__) {
-            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-            fetch('/anggota/api/extend', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                body: JSON.stringify({ loanId: id }),
-            }).catch((e) => console.warn(e));
-        }
         complete('Pinjaman diperpanjang hingga ' + formatDate(date) + '.');
     },
     'confirm-reserve': (id) => {
@@ -548,16 +604,16 @@ document.addEventListener('change', (event) => {
 document.addEventListener('click', (event) => {
     const target = event.target.closest('[data-action]');
     if (!target) return;
-    try { actions[target.dataset.action]?.(target.dataset.id); }
-    catch (error) { showToast(error.message,true); }
+    Promise.resolve().then(() => actions[target.dataset.action]?.(target.dataset.id))
+        .catch((error) => showToast(error.message, true));
 });
 document.addEventListener('submit', (event) => {
     const form = event.target;
     const formType = form.dataset.form;
     if (!formType) return;
     event.preventDefault();
-    const values = Object.fromEntries([...new FormData(form)].map(([key,value]) => [key,value.trim()]));
-    try {
+    const values = Object.fromEntries([...new FormData(form)].map(([key,value]) => [key, typeof value === 'string' ? value.trim() : value]));
+    Promise.resolve().then(async () => {
         if (formType === 'home-search') {
             Object.assign(catalog, defaultCatalogFilters, { query: values.query });
             location.hash = 'katalog';
@@ -565,24 +621,32 @@ document.addEventListener('submit', (event) => {
         if (formType === 'edit-profile') {
             const avatarFileInput = form.querySelector('#dialogAvatarInput');
             if (avatarFileInput && avatarFileInput.files?.[0]) {
-                handleAvatarFileChange({ target: avatarFileInput });
+                await handleAvatarFileChange({ target: avatarFileInput });
             }
-            D.update((data) => {
-                if (!values.name || !values.phone) throw new Error('Nama dan nomor WhatsApp wajib diisi.');
-                if (data.members.some((member) => member.id !== D.memberId && member.email.toLowerCase() === values.email.toLowerCase())) throw new Error('Email sudah digunakan oleh anggota lain.');
-                Object.assign(D.person(data,D.memberId),values);
-            });
             if (window.__LIBRO_DB_STATE__) {
-                const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-                fetch('/anggota/api/profile', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                    body: JSON.stringify({ name: values.name, email: values.email, phone: values.phone, address: values.address || '' }),
-                }).catch((e) => console.warn(e));
+                await syncMemberBackend('/anggota/api/profile', { name: values.name, email: values.email, phone: values.phone, address: values.address || '' });
+            } else {
+                D.update((data) => {
+                    if (!values.name || !values.phone) throw new Error('Nama dan nomor WhatsApp wajib diisi.');
+                    if (data.members.some((member) => member.id !== D.memberId && member.email.toLowerCase() === values.email.toLowerCase())) throw new Error('Email sudah digunakan oleh anggota lain.');
+                    Object.assign(D.person(data,D.memberId),values);
+                });
             }
             complete('Profil berhasil diperbarui.');
         }
-    } catch (error) { showToast(error.message,true); }
+        if (formType === 'change-password') {
+            if (!window.__LIBRO_DB_STATE__) {
+                complete('Mode offline: ubah kata sandi hanya tersedia saat terhubung ke server.');
+                return;
+            }
+            await syncMemberBackend('/anggota/api/password', {
+                old_password: values.old_password,
+                new_password: values.new_password,
+                new_password_confirmation: values.new_password_confirmation,
+            });
+            complete('Kata sandi berhasil diperbarui.');
+        }
+    }).catch((error) => showToast(error.message, true));
 });
 document.addEventListener('input', (event) => {
     const key = event.target.dataset.catalog;

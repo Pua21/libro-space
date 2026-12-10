@@ -64,6 +64,17 @@ class AuthController extends Controller
 
         // Verify user and password
         if ($user && Hash::check($password, $user->password)) {
+            if ($user->status !== 'aktif') {
+                $msg = 'Akun Anda berstatus nonaktif. Silakan hubungi administrator perpustakaan.';
+                if ($request->wantsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $msg
+                    ], 403);
+                }
+                return back()->withErrors(['identifier' => $msg]);
+            }
+
             // Verify role matching
             if ($user->role !== $role && $user->role !== 'admin') {
                 // Return role mismatch notice
@@ -77,6 +88,7 @@ class AuthController extends Controller
             }
 
             Auth::login($user, $remember);
+            $request->session()->regenerate();
             $user->update(['last_login_at' => now()]);
 
             // Save session profile
@@ -159,15 +171,16 @@ class AuthController extends Controller
      */
     public function register(Request $request)
     {
-        $role = $request->input('role');
-        if (!in_array($role, ['penjaga', 'anggota'])) {
+        $role = $request->input('role', 'anggota');
+        if ($role !== 'anggota') {
+            $msg = 'Pendaftaran mandiri hanya tersedia untuk peran Anggota. Akun Penjaga dibuat oleh Administrator.';
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Pendaftaran mandiri hanya terbuka untuk peran Penjaga atau Anggota.'
+                    'message' => $msg
                 ], 422);
             }
-            return back()->withInput()->withErrors(['role' => 'Pendaftaran mandiri hanya terbuka untuk peran Penjaga atau Anggota.']);
+            return back()->withInput()->withErrors(['role' => $msg]);
         }
 
         $commonRules = [
@@ -266,6 +279,7 @@ class AuthController extends Controller
 
             // Set session profile
             Auth::login($user);
+            $request->session()->regenerate();
             Session::put('authenticated_user', [
                 'id' => $user->id,
                 'username' => $user->username,
@@ -293,13 +307,14 @@ class AuthController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+            \Log::error('Registration failed', ['error' => $e->getMessage()]);
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal mendaftarkan akun: ' . $e->getMessage()
+                    'message' => 'Gagal mendaftarkan akun. Silakan periksa data dan coba lagi.'
                 ], 500);
             }
-            return back()->withInput()->withErrors(['general' => 'Terjadi kesalahan sistem saat pendaftaran: ' . $e->getMessage()]);
+            return back()->withInput()->withErrors(['general' => 'Terjadi kesalahan sistem saat pendaftaran. Silakan coba lagi.']);
         }
     }
 
@@ -327,7 +342,8 @@ class AuthController extends Controller
 
         Auth::logout();
         Session::forget(['authenticated_user', 'user_role']);
-        Session::flush();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect()->route('login')
             ->with('toast_info', 'Anda telah berhasil keluar dari sesi.');

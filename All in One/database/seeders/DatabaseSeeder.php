@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
-use App\Models\Petugas;
+use App\Models\Penjaga;
 use App\Models\Anggota;
 use App\Models\Kategori;
 use App\Models\Pengarang;
@@ -95,7 +95,7 @@ class DatabaseSeeder extends Seeder
             'last_login_at' => now(),
         ]);
 
-        Petugas::create([
+        Penjaga::create([
             'user_id' => $adminUser->id,
             'nip' => 'ADM-2024-001',
             'jabatan' => 'Kepala Pengelola Sistem & TI',
@@ -180,13 +180,13 @@ class DatabaseSeeder extends Seeder
                 'username' => $p['username'],
                 'email' => $p['email'],
                 'password' => $p['password'],
-                'role' => 'petugas',
+                'role' => 'penjaga',
                 'avatar' => $p['avatar'],
                 'status' => 'aktif',
                 'last_login_at' => now()->subHours(rand(1, 48)),
             ]);
 
-            $ptg = Petugas::create([
+            $ptg = Penjaga::create([
                 'user_id' => $u->id,
                 'nip' => $p['nip'],
                 'jabatan' => $p['jabatan'],
@@ -694,7 +694,8 @@ class DatabaseSeeder extends Seeder
             LogAktivitas::create($l);
         }
 
-        // 10. SEED DEMO PETUGAS & ANGGOTA (Libro Space Wireframes & ERD v2.0)
+        // 10. SEED DEMO PENJAGA & ANGGOTA (Libro Space Wireframes & ERD v2.0)
+        $this->call(PenjagaSeeder::class);
         $this->call(PetugasAnggotaSeeder::class);
     }
 }

@@ -5,9 +5,10 @@ window.LibroDemo = (() => {
     const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
     const shortDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     const longDate = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-    const loanLimit = 3;
-    const loanDays = 14;
-    const dailyFine = 1000;
+    const dbRules = window.__LIBRO_DB_STATE__?.rules || {};
+    const loanLimit = dbRules.max_buku_pinjam ?? 3;
+    const loanDays = dbRules.lama_pinjam_default ?? 7;
+    const dailyFine = dbRules.denda_harian ?? 1000;
     const memberId = window.__LIBRO_MEMBER_ID__ || 'AGT-DEMO-001';
     let inMemory;
 
@@ -138,5 +139,11 @@ window.LibroDemo = (() => {
         return { label: remaining + ' hari lagi', tone: 'success' };
     }
 
-    return { read, update, storageKey, memberId, book, person, active, outstanding, overdue, loanLabel, loanLimit, loanDays, dailyFine, nextId, notify, addDays, daysBetween, formatDate, initials, matches, money, esc, icon };
+    function replaceState(nextState) {
+        if (!nextState) return;
+        inMemory = structuredClone(nextState);
+        window.__LIBRO_DB_STATE__ = structuredClone(nextState);
+    }
+
+    return { read, update, replaceState, storageKey, memberId, book, person, active, outstanding, overdue, loanLabel, loanLimit, loanDays, dailyFine, nextId, notify, addDays, daysBetween, formatDate, initials, matches, money, esc, icon };
 })();

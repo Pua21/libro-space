@@ -25,7 +25,7 @@ return new class extends Migration
             $table->integer('stok_tersedia')->default(1);
             $table->integer('stok_dipinjam')->default(0);
             $table->integer('stok_rusak')->default(0);
-            $table->enum('status', ['tersedia', 'dipinjam', 'rusak'])->default('tersedia');
+            $table->enum('status', ['tersedia', 'dipinjam', 'rusak', 'hilang'])->default('tersedia');
             $table->timestamps();
         });
     }

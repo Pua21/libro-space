@@ -16,13 +16,10 @@ class ProfilController extends Controller
     protected function resolveUser(): User
     {
         $user = Auth::user();
-        if (!$user && session()->has('authenticated_user')) {
-            $user = User::with('penjaga')->find(session('authenticated_user.id'));
-        }
         if (!$user) {
-            $user = User::with('penjaga')->where('role', 'admin')->first() ?? User::first();
+            abort(401, 'Silakan login terlebih dahulu.');
         }
-        return $user;
+        return $user->loadMissing('penjaga');
     }
 
     public function index(Request $request)

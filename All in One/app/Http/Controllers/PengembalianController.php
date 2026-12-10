@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Http\Controllers\Concerns\LogsActivity;
+use App\Services\SirkulasiService;
 use App\Models\Pengembalian;
 use App\Models\Peminjaman;
 use App\Models\DendaPembayaran;
@@ -16,6 +17,10 @@ use App\Models\User;
 class PengembalianController extends Controller
 {
     use LogsActivity;
+
+    public function __construct(protected SirkulasiService $sirkulasi)
+    {
+    }
 
     public function index(Request $request)
     {
@@ -111,95 +116,34 @@ class PengembalianController extends Controller
             'catatan_pemeriksaan' => 'nullable|string|max:500',
         ]);
 
-        DB::beginTransaction();
         try {
-            $loan = Peminjaman::with(['buku', 'anggota.user'])->lockForUpdate()->findOrFail($validated['peminjaman_id']);
-            if ($loan->status === 'kembali' || Pengembalian::where('peminjaman_id', $loan->id)->exists()) {
-                DB::rollBack();
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Transaksi peminjaman ini sudah dikembalikan sebelumnya.'
-                ], 422);
-            }
+            $loan = Peminjaman::findOrFail($validated['peminjaman_id']);
+            $result = $this->sirkulasi->processReturn(
+                $loan,
+                $validated['kondisi_buku'],
+                Auth::id(),
+                $validated['catatan_pemeriksaan'] ?? null
+            );
 
-            $today = Carbon::today();
-            $due = Carbon::parse($loan->jatuh_tempo)->startOfDay();
-            $lateDays = max(0, $due->diffInDays($today, false));
+            $pg = $result['pengembalian'];
+            $totalDenda = $result['total_denda'];
 
-            $dendaHarian = (int) PengaturanSistem::getVal('denda_harian', 1000);
-            $dendaRusakRingan = (int) PengaturanSistem::getVal('denda_rusak_ringan', 50000);
-            $dendaHilang = (int) PengaturanSistem::getVal('denda_hilang', 100000);
-
-            $dendaTerlambat = $lateDays * $dendaHarian;
-            $dendaKondisi = match ($validated['kondisi_buku']) {
-                'rusak_ringan' => $dendaRusakRingan,
-                'rusak_berat' => $dendaRusakRingan,
-                'hilang' => $dendaHilang,
-                default => 0,
-            };
-            $totalDenda = $dendaTerlambat + $dendaKondisi;
-
-            $petugasId = Auth::id() ?? session('authenticated_user.id') ?? User::whereIn('role', ['admin', 'penjaga'])->value('id');
-            $nextNum = (Pengembalian::max('id') ?? 0) + 1;
-            $kodeKembali = 'PG-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
-            while (Pengembalian::where('kode_pengembalian', $kodeKembali)->exists()) {
-                $nextNum++;
-                $kodeKembali = 'PG-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
-            }
-
-            $pengembalian = Pengembalian::create([
-                'kode_pengembalian' => $kodeKembali,
-                'peminjaman_id' => $loan->id,
-                'petugas_id' => $petugasId,
-                'tgl_dikembalikan' => $today->toDateString(),
-                'hari_terlambat' => $lateDays,
-                'kondisi_buku' => $validated['kondisi_buku'],
-                'denda_terlambat' => $dendaTerlambat,
-                'denda_kondisi' => $dendaKondisi,
-                'total_denda' => $totalDenda,
-                'catatan_pemeriksaan' => $validated['catatan_pemeriksaan'] ?? null,
-            ]);
-
-            $loan->update([
-                'status' => 'kembali',
-                'tgl_kembali_aktual' => $today->toDateString(),
-            ]);
-
-            if ($loan->buku) {
-                $loan->buku->decrement('stok_dipinjam');
-                if ($validated['kondisi_buku'] === 'baik') {
-                    $loan->buku->increment('stok_tersedia');
-                    $loan->buku->update(['status' => 'tersedia']);
-                } else {
-                    $loan->buku->increment('stok_rusak');
-                }
-            }
-
-            if ($totalDenda > 0) {
-                $dendaNum = (DendaPembayaran::max('id') ?? 0) + 1;
-                DendaPembayaran::create([
-                    'no_kuitansi' => 'DND-' . date('Y') . '-' . str_pad($dendaNum, 3, '0', STR_PAD_LEFT),
-                    'pengembalian_id' => $pengembalian->id,
-                    'anggota_id' => $loan->anggota_id,
-                    'petugas_id' => $petugasId,
-                    'total_tagihan' => $totalDenda,
-                    'status_bayar' => 'tertunggak',
-                ]);
-            }
-
-            $this->recordActivity('Pengembalian', 'Tambah', "memproses pengembalian {$loan->kode_transaksi}", "{$kodeKembali} (Denda: Rp " . number_format($totalDenda, 0, ',', '.') . ")");
-
-            DB::commit();
+            $this->recordActivity('Pengembalian', 'Tambah', "memproses pengembalian {$loan->kode_transaksi}", "{$pg->kode_pengembalian} (Denda: Rp " . number_format($totalDenda, 0, ',', '.') . ")");
 
             return response()->json([
                 'success' => true,
-                'message' => "Pengembalian {$kodeKembali} berhasil dicatat." . ($totalDenda > 0 ? " Denda terbit: Rp " . number_format($totalDenda, 0, ',', '.') : '')
+                'message' => "Pengembalian {$pg->kode_pengembalian} berhasil dicatat." . ($totalDenda > 0 ? " Denda terbit: Rp " . number_format($totalDenda, 0, ',', '.') : '')
             ]);
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\DomainException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal memproses pengembalian: ' . $e->getMessage()
+                'message' => $e->getMessage()
+            ], 422);
+        } catch (\Exception $e) {
+            \Log::error('Pengembalian store failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memproses pengembalian. Silakan coba lagi.'
             ], 500);
         }
     }
@@ -224,27 +168,19 @@ class PengembalianController extends Controller
             ], 422);
         }
 
-        if ($validated['uang_diterima'] < $denda->total_tagihan) {
+        try {
+            $paid = $this->sirkulasi->payFine($denda, (float) $validated['uang_diterima'], $validated['metode_bayar'] ?? 'tunai');
+            $this->recordActivity('Denda', 'Ubah', 'menerima pelunasan denda', "{$paid->no_kuitansi} - Rp " . number_format($paid->total_tagihan, 0, ',', '.'));
+
+            return response()->json([
+                'success' => true,
+                'message' => "Pembayaran denda {$paid->no_kuitansi} berhasil dilunasi! Kembalian: Rp " . number_format($paid->uang_kembalian, 0, ',', '.')
+            ]);
+        } catch (\DomainException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Uang diterima kurang dari total tagihan denda.'
+                'message' => $e->getMessage()
             ], 422);
         }
-
-        $kembalian = $validated['uang_diterima'] - $denda->total_tagihan;
-        $denda->update([
-            'uang_diterima' => $validated['uang_diterima'],
-            'uang_kembalian' => $kembalian,
-            'metode_bayar' => $validated['metode_bayar'] ?? 'tunai',
-            'status_bayar' => 'lunas',
-            'tgl_bayar' => now(),
-        ]);
-
-        $this->recordActivity('Denda', 'Ubah', 'menerima pelunasan denda', "{$denda->no_kuitansi} - Rp " . number_format($denda->total_tagihan, 0, ',', '.'));
-
-        return response()->json([
-            'success' => true,
-            'message' => "Pembayaran denda {$denda->no_kuitansi} berhasil dilunasi! Kembalian: Rp " . number_format($kembalian, 0, ',', '.')
-        ]);
     }
 }

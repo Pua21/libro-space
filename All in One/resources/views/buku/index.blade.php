@@ -45,13 +45,6 @@
     </div>
 
     <div class="flex items-center gap-3">
-        <!-- Button Impor Excel -->
-        <button onclick="document.getElementById('importModal').classList.remove('hidden')" 
-                class="bg-white hover:bg-gray-50 border border-gray-200 text-xs font-semibold text-[#1e293b] px-4 py-2.5 rounded-full flex items-center gap-2 shadow-sm transition-all">
-            <i class="bi bi-file-earmark-excel text-[#10b981] text-sm"></i>
-            <span>Impor Excel</span>
-        </button>
-
         <!-- Button Tambah Buku -->
         <button onclick="document.getElementById('addModal').classList.remove('hidden')" 
                 class="bg-[#554fed] hover:bg-[#4338ca] text-white text-xs font-bold px-5 py-2.5 rounded-full flex items-center gap-1.5 shadow-md shadow-indigo-500/20 transition-all">

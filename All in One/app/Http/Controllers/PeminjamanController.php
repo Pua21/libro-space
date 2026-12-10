@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Concerns\LogsActivity;
+use App\Services\SirkulasiService;
 use App\Models\Peminjaman;
 use App\Models\Anggota;
 use App\Models\Buku;
@@ -14,6 +15,10 @@ use App\Models\User;
 class PeminjamanController extends Controller
 {
     use LogsActivity;
+
+    public function __construct(protected SirkulasiService $sirkulasi)
+    {
+    }
 
     public function index(Request $request)
     {
@@ -102,64 +107,45 @@ class PeminjamanController extends Controller
             'catatan' => 'nullable|string|max:500',
         ]);
 
-        DB::beginTransaction();
         try {
-            $buku = Buku::lockForUpdate()->findOrFail($validated['buku_id']);
-            if ($buku->stok_tersedia < 1) {
-                DB::rollBack();
-                return response()->json([
-                    'success' => false,
-                    'message' => "Stok buku \"{$buku->judul}\" sedang habis."
-                ], 422);
-            }
-
             $anggota = Anggota::with('user')->findOrFail($validated['anggota_id']);
-            $petugasId = Auth::id() ?? session('authenticated_user.id') ?? User::whereIn('role', ['admin', 'penjaga'])->value('id');
-            $nextNum = (Peminjaman::max('id') ?? 0) + 1;
-            $kode = 'PJ-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
-            while (Peminjaman::where('kode_transaksi', $kode)->exists()) {
-                $nextNum++;
-                $kode = 'PJ-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
-            }
+            $buku = Buku::findOrFail($validated['buku_id']);
+            $staffId = Auth::id();
 
-            $pinjam = Peminjaman::create([
-                'kode_transaksi' => $kode,
-                'anggota_id' => $anggota->id,
-                'buku_id' => $buku->id,
-                'petugas_id' => $petugasId,
-                'tgl_pinjam' => $validated['tgl_pinjam'],
-                'jatuh_tempo' => $validated['jatuh_tempo'],
-                'status' => 'dipinjam',
-                'catatan' => $validated['catatan'] ?? null,
-            ]);
+            $created = $this->sirkulasi->createLoans(
+                $anggota,
+                [$buku->id],
+                $staffId,
+                $validated['tgl_pinjam'],
+                $validated['jatuh_tempo'],
+                $validated['catatan'] ?? null
+            );
+            $pinjam = $created[0];
 
-            $buku->decrement('stok_tersedia');
-            $buku->increment('stok_dipinjam');
-            if ($buku->stok_tersedia <= 0) {
-                $buku->update(['status' => 'dipinjam']);
-            }
-
-            $this->recordActivity('Peminjaman', 'Tambah', 'mencatat transaksi peminjaman baru', "{$kode} ({$anggota->user->name} - {$buku->judul})");
-
-            DB::commit();
+            $this->recordActivity('Peminjaman', 'Tambah', 'mencatat transaksi peminjaman baru', "{$pinjam->kode_transaksi} ({$anggota->user->name} - {$buku->judul})");
 
             return response()->json([
                 'success' => true,
-                'message' => "Peminjaman {$kode} berhasil dicatat dan stok buku diperbarui.",
+                'message' => "Peminjaman {$pinjam->kode_transaksi} berhasil dicatat dan stok buku diperbarui.",
                 'data' => $pinjam
             ]);
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\DomainException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mencatat peminjaman: ' . $e->getMessage()
+                'message' => $e->getMessage()
+            ], 422);
+        } catch (\Exception $e) {
+            \Log::error('Admin Peminjaman store failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mencatat peminjaman. Silakan coba lagi.'
             ], 500);
         }
     }
 
     public function update(Request $request, $id)
     {
-        $pinjam = Peminjaman::where('id', $id)->orWhere('kode_transaksi', $id)->firstOrFail();
+        $pinjam = Peminjaman::with('buku')->where('id', $id)->orWhere('kode_transaksi', $id)->firstOrFail();
 
         $validated = $request->validate([
             'jatuh_tempo' => 'required|date',
@@ -167,11 +153,32 @@ class PeminjamanController extends Controller
             'catatan' => 'nullable|string|max:500',
         ]);
 
-        $pinjam->update([
-            'jatuh_tempo' => $validated['jatuh_tempo'],
-            'status' => $validated['status'],
-            'catatan' => $validated['catatan'] ?? $pinjam->catatan,
-        ]);
+        DB::transaction(function () use ($pinjam, $validated) {
+            $wasActive = in_array($pinjam->status, ['dipinjam', 'terlambat'], true);
+            $becomingReturned = $validated['status'] === 'kembali';
+
+            $updateData = [
+                'jatuh_tempo' => $validated['jatuh_tempo'],
+                'status' => $validated['status'],
+                'catatan' => $validated['catatan'] ?? $pinjam->catatan,
+            ];
+            if ($wasActive && $becomingReturned && !$pinjam->tgl_kembali_aktual) {
+                $updateData['tgl_kembali_aktual'] = now()->toDateString();
+            }
+
+            $pinjam->update($updateData);
+
+            if ($wasActive && $becomingReturned && $pinjam->buku) {
+                $buku = Buku::lockForUpdate()->find($pinjam->buku_id);
+                if ($buku) {
+                    if ($buku->stok_dipinjam > 0) {
+                        $buku->decrement('stok_dipinjam');
+                    }
+                    $buku->increment('stok_tersedia');
+                    $buku->update(['status' => 'tersedia']);
+                }
+            }
+        });
 
         $this->recordActivity('Peminjaman', 'Ubah', "memperbarui transaksi peminjaman {$pinjam->kode_transaksi}", "Status: {$validated['status']}");
 
