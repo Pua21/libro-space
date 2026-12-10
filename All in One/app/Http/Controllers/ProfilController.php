@@ -110,33 +110,4 @@ class ProfilController extends Controller
             'message' => 'Kata sandi berhasil diperbarui di database.'
         ]);
     }
-
-    public function updateAvatar(Request $request)
-    {
-        $request->validate([
-            'avatar' => 'required|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
-        ]);
-
-        $user = $this->resolveUser();
-        $file = $request->file('avatar');
-        $fileName = 'avatar_admin_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-        $path = $file->storeAs('avatars', $fileName, 'public');
-        $avatarPath = 'storage/' . $path;
-
-        $user->update(['avatar' => $avatarPath]);
-
-        if (session()->has('authenticated_user')) {
-            $sess = session('authenticated_user');
-            $sess['avatar'] = $avatarPath;
-            session(['authenticated_user' => $sess]);
-        }
-
-        $this->recordActivity('Profil', 'Ubah', 'mengganti foto profil administrator', $user->username);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Foto profil berhasil diperbarui.',
-            'avatar_url' => asset($avatarPath),
-        ]);
-    }
 }

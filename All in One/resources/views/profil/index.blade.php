@@ -19,11 +19,10 @@
             <span class="absolute top-2 right-2 w-2 h-2 bg-[#f43f5e] rounded-full ring-2 ring-white"></span>
         </button>
 
-        <div class="flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-full bg-[#f8fafc] border border-gray-100 hover:bg-gray-50 transition-all cursor-pointer">
-            <img src="{{ asset('images/avatar-admin.png') }}" 
-                 id="topNavAvatar"
-                 alt="Admin" 
-                 class="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-100">
+        <div class="flex items-center gap-3 pl-3 pr-3 py-1.5 rounded-full bg-[#f8fafc] border border-gray-100 hover:bg-gray-50 transition-all cursor-pointer">
+            <div class="w-8 h-8 rounded-full bg-[#eef2ff] text-[#554fed] flex items-center justify-center font-bold text-xs">
+                <i class="bi bi-person-fill"></i>
+            </div>
             <div class="text-left hidden sm:block">
                 <p class="text-xs font-bold text-[#1e293b] leading-tight" id="topNavNama">Admin Perpustakaan</p>
                 <p class="text-[10px] text-[#64748b] font-medium">Super Administrator</p>
@@ -37,7 +36,7 @@
 <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
     <div>
         <h2 class="text-2xl font-bold text-[#1e293b] tracking-tight">Profil Pengguna</h2>
-        <p class="text-xs text-[#64748b] font-medium mt-0.5">Kelola informasi identitas, foto profil, dan keamanan kredensial akun administrator</p>
+        <p class="text-xs text-[#64748b] font-medium mt-0.5">Kelola informasi identitas dan keamanan kredensial akun administrator</p>
     </div>
 
     <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#10b981] bg-[#ecfdf5] border border-[#d1fae5]">
@@ -54,19 +53,6 @@
         
         <!-- Profile Card -->
         <div class="bg-white rounded-3xl p-6 glass-card text-center">
-            <!-- Big Avatar with Camera Button -->
-            <div class="relative inline-block mx-auto mb-4">
-                <img src="{{ asset($profil['avatar']) }}" 
-                     id="profileAvatarPreview"
-                     alt="{{ $profil['nama'] }}" 
-                     class="w-28 h-28 rounded-full object-cover ring-4 ring-indigo-50 shadow-md">
-                <button type="button" onclick="triggerPhotoUpload()" class="absolute bottom-0 right-0 bg-[#554fed] hover:bg-[#4338ca] text-white text-[11px] font-semibold px-3 py-1 rounded-full flex items-center gap-1 shadow-md transition-all cursor-pointer">
-                    <i class="bi bi-camera"></i>
-                    <span>Ubah Foto</span>
-                </button>
-                <input type="file" id="hiddenPhotoInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
-            </div>
-
             <h3 class="text-base font-bold text-[#1e293b]" id="profileCardNama">{{ $profil['nama'] }}</h3>
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#554fed] bg-[#eef2ff] mt-2 mb-2">
                 <i class="bi bi-shield-check"></i>
@@ -325,33 +311,6 @@ const initialProfile = {
     jabatan: "{{ $profil['jabatan'] }}",
     divisi: "{{ $profil['divisi'] }}"
 };
-
-// Photo Upload Trigger & Preview
-function triggerPhotoUpload() {
-    document.getElementById('hiddenPhotoInput').click();
-}
-
-async function handlePhotoUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const formData = new FormData();
-    formData.append('avatar', file);
-
-    try {
-        const res = await window.apiRequest('/profil/avatar', 'POST', formData);
-        if (res.avatar_url) {
-            document.getElementById('profileAvatarPreview').src = res.avatar_url;
-            const topNavAvatar = document.getElementById('topNavAvatar');
-            if (topNavAvatar) topNavAvatar.src = res.avatar_url;
-        }
-        if (window.showToast) {
-            window.showToast(res.message || 'Foto profil baru berhasil disimpan!', 'success');
-        }
-    } catch (err) {
-        if (window.showToast) window.showToast(err.message, 'error');
-    }
-}
 
 // Profile Save Handler
 async function handleSaveProfile(e) {

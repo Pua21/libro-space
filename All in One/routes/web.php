@@ -71,7 +71,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/profil', [ProfilController::class, 'index'])->name('profil.index');
     Route::post('/profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::post('/profil/password', [ProfilController::class, 'updatePassword'])->name('profil.password');
-    Route::post('/profil/avatar', [ProfilController::class, 'updateAvatar'])->name('profil.avatar');
 });
 
 // Penjaga Operational Portal Routes (Role: penjaga, admin)
@@ -79,7 +78,6 @@ Route::middleware(['auth', 'role:penjaga,admin'])->group(function () {
     Route::get('/penjaga', [PenjagaPortalController::class, 'index'])->name('penjaga.portal');
     Route::get('/web-penjaga', [PenjagaPortalController::class, 'index'])->name('web-penjaga');
     Route::get('/penjaga/api/state', [PenjagaPortalController::class, 'state'])->name('penjaga.api.state');
-    Route::post('/penjaga/update-avatar', [PenjagaPortalController::class, 'updateAvatar'])->name('penjaga.update-avatar');
     Route::post('/penjaga/api/book', [PenjagaPortalController::class, 'saveBook']);
     Route::post('/penjaga/api/member', [PenjagaPortalController::class, 'saveMember']);
     Route::post('/penjaga/api/loan', [PenjagaPortalController::class, 'saveLoan']);
@@ -96,7 +94,6 @@ Route::middleware(['auth', 'role:anggota,admin'])->group(function () {
     Route::get('/web-anggota', [AnggotaPortalController::class, 'index'])->name('web-anggota');
     Route::get('/anggota/portal', [AnggotaPortalController::class, 'index']);
     Route::get('/anggota/api/state', [AnggotaPortalController::class, 'state'])->name('anggota.api.state');
-    Route::post('/anggota/update-avatar', [AnggotaPortalController::class, 'updateAvatar'])->name('anggota.update-avatar');
     Route::post('/anggota/api/extend', [AnggotaPortalController::class, 'extendLoan']);
     Route::post('/anggota/api/profile', [AnggotaPortalController::class, 'saveProfile']);
     Route::post('/anggota/api/password', [AnggotaPortalController::class, 'updatePassword']);
