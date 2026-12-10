@@ -14,6 +14,7 @@ use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PetugasPortalController;
+use App\Http\Controllers\PenjagaPortalController;
 use App\Http\Controllers\AnggotaPortalController;
 
 /*
@@ -83,6 +84,17 @@ Route::post('/petugas/api/loan', [PetugasPortalController::class, 'saveLoan']);
 Route::post('/petugas/api/return', [PetugasPortalController::class, 'saveReturn']);
 Route::post('/petugas/api/fine', [PetugasPortalController::class, 'payFine']);
 Route::post('/petugas/api/staff', [PetugasPortalController::class, 'saveStaff']);
+
+// Penjaga Operational Portal Routes (Libro Space)
+Route::get('/penjaga', [PenjagaPortalController::class, 'index'])->name('penjaga.portal');
+Route::get('/web-penjaga', [PenjagaPortalController::class, 'index'])->name('web-penjaga');
+Route::post('/penjaga/update-avatar', [PenjagaPortalController::class, 'updateAvatar'])->name('penjaga.update-avatar');
+Route::post('/penjaga/api/book', [PenjagaPortalController::class, 'saveBook']);
+Route::post('/penjaga/api/member', [PenjagaPortalController::class, 'saveMember']);
+Route::post('/penjaga/api/loan', [PenjagaPortalController::class, 'saveLoan']);
+Route::post('/penjaga/api/return', [PenjagaPortalController::class, 'saveReturn']);
+Route::post('/penjaga/api/fine', [PenjagaPortalController::class, 'payFine']);
+Route::post('/penjaga/api/staff', [PenjagaPortalController::class, 'saveStaff']);
 
 // Anggota Portal Routes (Libro Space)
 Route::get('/anggota-portal', [AnggotaPortalController::class, 'index'])->name('anggota.portal');

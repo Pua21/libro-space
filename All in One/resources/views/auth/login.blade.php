@@ -145,10 +145,10 @@
 
                 <!-- ================= SECTION 1: LOGIN FORM ================= -->
                 <div id="sectionLogin">
-                    <!-- ROLE SELECTOR TABS (3 ROLES) -->
+                    <!-- ROLE SELECTOR TABS (4 ROLES) -->
                     <div class="mb-6">
                         <label class="block text-[11px] font-bold text-[#475569] mb-2 uppercase tracking-wider">Peran Akses Masuk:</label>
-                        <div class="grid grid-cols-3 gap-2 p-1.5 bg-[#f8fafc] border border-gray-100 rounded-2xl" id="loginRoleTabsGroup">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-[#f8fafc] border border-gray-100 rounded-2xl" id="loginRoleTabsGroup">
                             <!-- Role: Admin -->
                             <button type="button" 
                                     onclick="selectLoginRole('admin')" 
@@ -165,6 +165,15 @@
                                     class="role-tab-btn py-2.5 px-3 rounded-xl text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80">
                                 <i class="bi bi-person-gear text-sm"></i>
                                 <span>Petugas</span>
+                            </button>
+
+                            <!-- Role: Penjaga -->
+                            <button type="button" 
+                                    onclick="selectLoginRole('penjaga')" 
+                                    id="btnRolePenjaga"
+                                    class="role-tab-btn py-2.5 px-3 rounded-xl text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80">
+                                <i class="bi bi-person-badge text-sm"></i>
+                                <span>Penjaga</span>
                             </button>
 
                             <!-- Role: Anggota -->
@@ -262,23 +271,32 @@
                             <label class="block text-[11px] font-bold text-[#475569] uppercase tracking-wider">Pilih Jenis Akun Pendaftaran:</label>
                             <span class="text-[10px] text-gray-400">Admin dibuat oleh Super Admin</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#f8fafc] border border-gray-100 rounded-2xl">
+                        <div class="grid grid-cols-3 gap-2 p-1.5 bg-[#f8fafc] border border-gray-100 rounded-2xl">
                             <!-- Option 1: Petugas Baru -->
                             <button type="button" 
                                     onclick="selectRegisterRole('petugas')" 
                                     id="btnRegRolePetugas"
-                                    class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all role-badge-active">
+                                    class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all role-badge-active">
                                 <i class="bi bi-person-gear text-sm"></i>
-                                <span>Petugas Baru</span>
+                                <span>Petugas</span>
                             </button>
 
-                            <!-- Option 2: Anggota Baru -->
+                            <!-- Option 2: Penjaga Baru -->
+                            <button type="button" 
+                                    onclick="selectRegisterRole('penjaga')" 
+                                    id="btnRegRolePenjaga"
+                                    class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80">
+                                <i class="bi bi-person-badge text-sm"></i>
+                                <span>Penjaga</span>
+                            </button>
+
+                            <!-- Option 3: Anggota Baru -->
                             <button type="button" 
                                     onclick="selectRegisterRole('anggota')" 
                                     id="btnRegRoleAnggota"
-                                    class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80">
+                                    class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80">
                                 <i class="bi bi-person-vcard text-sm"></i>
-                                <span>Anggota Baru</span>
+                                <span>Anggota</span>
                             </button>
                         </div>
                     </div>
@@ -530,7 +548,7 @@
             currentLoginRole = role;
             document.getElementById('loginRoleInput').value = role;
 
-            const roles = ['admin', 'petugas', 'anggota'];
+            const roles = ['admin', 'petugas', 'penjaga', 'anggota'];
             roles.forEach(r => {
                 const btn = document.getElementById(`btnRole${r.charAt(0).toUpperCase() + r.slice(1)}`);
                 if (r === role) {
@@ -549,6 +567,9 @@
             } else if (role === 'petugas') {
                 helper.innerText = "Gunakan username staf sirkulasi atau staf perpustakaan";
                 placeholder.placeholder = "Masukkan username petugas...";
+            } else if (role === 'penjaga') {
+                helper.innerText = "Gunakan username penjaga perpustakaan";
+                placeholder.placeholder = "Masukkan username penjaga...";
             } else {
                 helper.innerText = "Gunakan username akun atau nomor anggota Anda";
                 placeholder.placeholder = "Masukkan username anggota...";
@@ -561,23 +582,27 @@
             document.getElementById('registerRoleInput').value = role;
 
             const btnPetugas = document.getElementById('btnRegRolePetugas');
+            const btnPenjaga = document.getElementById('btnRegRolePenjaga');
             const btnAnggota = document.getElementById('btnRegRoleAnggota');
             const fieldsPetugas = document.getElementById('fieldsPetugas');
             const fieldsAnggota = document.getElementById('fieldsAnggota');
             const btnSubmit = document.getElementById('textRegisterSubmit');
 
-            if (role === 'petugas') {
-                btnPetugas.className = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all role-badge-active";
-                btnAnggota.className = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80";
+            const activeCls = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all role-badge-active";
+            const inactiveCls = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80";
+
+            btnPetugas.className = role === 'petugas' ? activeCls : inactiveCls;
+            btnPenjaga.className = role === 'penjaga' ? activeCls : inactiveCls;
+            btnAnggota.className = role === 'anggota' ? activeCls : inactiveCls;
+
+            if (role === 'petugas' || role === 'penjaga') {
                 fieldsPetugas.classList.remove('hidden');
                 fieldsAnggota.classList.add('hidden');
-                btnSubmit.innerText = "Daftar Sebagai Petugas";
+                btnSubmit.innerText = role === 'penjaga' ? "Daftar Sebagai Penjaga" : "Daftar Sebagai Petugas";
                 document.getElementById('regJabatan').required = true;
                 document.getElementById('regDivisi').required = true;
                 document.getElementById('regTipeAnggota').required = false;
             } else {
-                btnAnggota.className = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all role-badge-active";
-                btnPetugas.className = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80";
                 fieldsPetugas.classList.add('hidden');
                 fieldsAnggota.classList.remove('hidden');
                 btnSubmit.innerText = "Daftar Sebagai Anggota";

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use App\Models\Petugas;
+use App\Models\Penjaga;
 use App\Models\Anggota;
 use App\Models\LogAktivitas;
 
@@ -33,7 +34,7 @@ class AuthController extends Controller
             'username' => 'required_without:identifier',
             'identifier' => 'required_without:username',
             'password' => 'required|min:4',
-            'role' => 'required|in:admin,petugas,anggota',
+            'role' => 'required|in:admin,petugas,penjaga,anggota',
         ], [
             'username.required_without' => 'Username akun wajib diisi.',
             'identifier.required_without' => 'Username akun wajib diisi.',
@@ -114,6 +115,8 @@ class AuthController extends Controller
             $welcomeMsg = "Selamat datang kembali, {$user->name}!";
             if ($user->role === 'petugas' || $role === 'petugas') {
                 $redirectUrl = route('petugas.portal');
+            } elseif ($user->role === 'penjaga' || $role === 'penjaga') {
+                $redirectUrl = route('penjaga.portal');
             } elseif ($user->role === 'anggota' || $role === 'anggota') {
                 $redirectUrl = route('anggota.portal');
             } else {
@@ -131,6 +134,11 @@ class AuthController extends Controller
 
             if ($user->role === 'petugas' || $role === 'petugas') {
                 return redirect()->route('petugas.portal')
+                    ->with('toast_success', $welcomeMsg);
+            }
+
+            if ($user->role === 'penjaga' || $role === 'penjaga') {
+                return redirect()->route('penjaga.portal')
                     ->with('toast_success', $welcomeMsg);
             }
 
@@ -160,14 +168,14 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $role = $request->input('role');
-        if (!in_array($role, ['petugas', 'anggota'])) {
+        if (!in_array($role, ['petugas', 'penjaga', 'anggota'])) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Pendaftaran mandiri hanya terbuka untuk peran Petugas atau Anggota.'
+                    'message' => 'Pendaftaran mandiri hanya terbuka untuk peran Petugas, Penjaga, atau Anggota.'
                 ], 422);
             }
-            return back()->withInput()->withErrors(['role' => 'Pendaftaran mandiri hanya terbuka untuk peran Petugas atau Anggota.']);
+            return back()->withInput()->withErrors(['role' => 'Pendaftaran mandiri hanya terbuka untuk peran Petugas, Penjaga, atau Anggota.']);
         }
 
         $commonRules = [
@@ -181,6 +189,12 @@ class AuthController extends Controller
         if ($role === 'petugas') {
             $rules = array_merge($commonRules, [
                 'nip' => 'nullable|string|max:30|unique:petugas,nip',
+                'jabatan' => 'required|string|max:100',
+                'divisi' => 'required|string|max:100',
+            ]);
+        } elseif ($role === 'penjaga') {
+            $rules = array_merge($commonRules, [
+                'nip' => 'nullable|string|max:30|unique:penjaga,nip',
                 'jabatan' => 'required|string|max:100',
                 'divisi' => 'required|string|max:100',
             ]);
@@ -219,7 +233,7 @@ class AuthController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'role' => $role,
-                'avatar' => $role === 'petugas' ? 'images/avatar-budi.png' : 'images/avatar-nabila.png',
+                'avatar' => in_array($role, ['petugas', 'penjaga']) ? 'images/avatar-budi.png' : 'images/avatar-nabila.png',
                 'status' => 'aktif',
                 'last_login_at' => now(),
             ]);
@@ -228,6 +242,14 @@ class AuthController extends Controller
                 Petugas::create([
                     'user_id' => $user->id,
                     'nip' => !empty($validated['nip']) ? $validated['nip'] : ('STF-' . date('Y') . '-' . str_pad($user->id, 3, '0', STR_PAD_LEFT)),
+                    'jabatan' => $validated['jabatan'],
+                    'divisi' => $validated['divisi'],
+                    'no_telepon' => $validated['no_telepon'],
+                ]);
+            } elseif ($role === 'penjaga') {
+                Penjaga::create([
+                    'user_id' => $user->id,
+                    'nip' => !empty($validated['nip']) ? $validated['nip'] : ('PNJ-' . date('Y') . '-' . str_pad($user->id, 3, '0', STR_PAD_LEFT)),
                     'jabatan' => $validated['jabatan'],
                     'divisi' => $validated['divisi'],
                     'no_telepon' => $validated['no_telepon'],
@@ -277,7 +299,11 @@ class AuthController extends Controller
             ]);
             Session::put('user_role', $user->role);
 
-            $redirectUrl = $role === 'petugas' ? route('petugas.portal') : route('anggota.portal');
+            $redirectUrl = match ($role) {
+                'petugas' => route('petugas.portal'),
+                'penjaga' => route('penjaga.portal'),
+                default => route('anggota.portal'),
+            };
             $successMsg = "Pendaftaran berhasil! Selamat datang, {$user->name}.";
 
             if ($request->wantsJson()) {

@@ -51,6 +51,11 @@ class User extends Authenticatable
         return $this->hasOne(Petugas::class, 'user_id');
     }
 
+    public function penjaga()
+    {
+        return $this->hasOne(Penjaga::class, 'user_id');
+    }
+
     public function anggota()
     {
         return $this->hasOne(Anggota::class, 'user_id');
@@ -85,6 +90,11 @@ class User extends Authenticatable
     public function isPetugas(): bool
     {
         return $this->role === 'petugas';
+    }
+
+    public function isPenjaga(): bool
+    {
+        return $this->role === 'penjaga';
     }
 
     public function isAnggota(): bool
