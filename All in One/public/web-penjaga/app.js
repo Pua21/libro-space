@@ -219,7 +219,7 @@ function returnRows() {
         .map((loan) => row(`<span class="mono">${esc(loan.id)}</span>`, displayPerson(person(loan.memberId)), esc(book(loan.bookId).title),
             formatDate(loan.dueOn), loanStatus(loan),
             `<div class="flow">${btn('Perpanjang', 'extend-loan', loan.id, 'compact')}${btn('Proses', 'return-loan', loan.id, 'compact primary')}</div>`));
-    return table(['Transaksi', 'Anggota', 'Judul', 'Jatuh tempo', 'Status', 'Aksi'], rows, 'Tidak ada pinjaman aktif yang cocok.');
+    return table(['Aktivitas', 'Anggota', 'Judul', 'Jatuh tempo', 'Status', 'Aksi'], rows, 'Tidak ada pinjaman aktif yang cocok.');
 }
 
 function fineRows() {
@@ -240,7 +240,7 @@ function activity() {
 }
 
 function activityTable(entries) {
-    return table(['Tanggal', 'Transaksi', 'Jenis', 'Anggota', 'Judul buku', 'Aksi'], entries.map((entry) =>
+    return table(['Tanggal', 'Aktivitas', 'Jenis', 'Anggota', 'Judul buku', 'Aksi'], entries.map((entry) =>
         row(formatDate(entry.date), `<span class="mono">${esc(entry.id)}</span>`, badge(entry.kind, entry.kind === 'Pengembalian' ? 'success' : entry.amount ? 'warning' : 'info'),
             esc(person(entry.memberId).name), esc(book(entry.bookId).title),
             btn('Detail', entry.amount ? 'fine-receipt' : 'loan-detail', entry.id, 'flat compact'))));

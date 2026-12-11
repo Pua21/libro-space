@@ -265,7 +265,7 @@
         <table class="w-full text-left text-xs" id="reportTable">
             <thead id="reportTableHead">
                 <tr class="text-[#64748b] font-semibold border-b border-gray-100 uppercase text-[11px]">
-                    <th class="pb-3.5 pl-2">Kode Transaksi</th>
+                    <th class="pb-3.5 pl-2">Kode Aktivitas</th>
                     <th class="pb-3.5">Anggota</th>
                     <th class="pb-3.5">Buku Dipinjam</th>
                     <th class="pb-3.5">Tgl Pinjam</th>
