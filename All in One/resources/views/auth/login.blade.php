@@ -211,7 +211,7 @@
                         <!-- Remember Me Checkbox -->
                         <div class="flex items-center justify-between pt-1">
                             <label class="flex items-center gap-2 cursor-pointer text-xs text-gray-600">
-                                <input type="checkbox" name="remember" class="rounded border-gray-300 text-[#4f46e5] focus:ring-[#4f46e5]/20">
+                                <input type="checkbox" id="loginRemember" name="remember" value="1" class="rounded border-gray-300 text-[#4f46e5] focus:ring-[#4f46e5]/20">
                                 <span class="text-[11px] text-[#334155] font-medium">Ingat Sesi di Perangkat Ini</span>
                             </label>
                             <span class="text-[10px] text-gray-400">Keamanan terenkripsi</span>
@@ -364,8 +364,8 @@
                                            name="password" 
                                            id="regPassword"
                                            required
-                                           minlength="4"
-                                           placeholder="Minimal 4 karakter"
+                                           minlength="6"
+                                           placeholder="Minimal 6 karakter"
                                            class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl pl-3.5 pr-9 py-2.5 text-xs text-[#0f172a] font-mono focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/20 focus:border-[#4f46e5] transition-all">
                                     <button type="button" onclick="togglePasswordVisibility('regPassword', 'iconToggleRegPassword')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                                         <i class="bi bi-eye text-xs" id="iconToggleRegPassword"></i>
@@ -378,7 +378,7 @@
                                        name="password_confirmation" 
                                        id="regPasswordConfirm"
                                        required
-                                       minlength="4"
+                                       minlength="6"
                                        placeholder="Ulangi kata sandi"
                                        class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-[#0f172a] font-mono focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/20 focus:border-[#4f46e5] transition-all">
                             </div>
@@ -517,7 +517,7 @@
             const demoCredentials = {
                 admin: { username: 'admin.utama', password: 'AdminSecretLibrary2024!' },
                 penjaga: { username: 'penjaga_demo', password: 'Penjaga2026!' },
-                anggota: { username: 'AGT-0001', password: 'Anggota2026#Putri' },
+                anggota: { username: 'AGT-DEMO-001', password: 'Anggota2026!' },
             };
             const creds = demoCredentials[role];
             if (!creds) return;
@@ -526,40 +526,6 @@
             document.getElementById('loginUsername').value = creds.username;
             document.getElementById('loginPassword').value = creds.password;
             document.getElementById('formLogin').requestSubmit();
-        }
-
-        // Select Role for Registration
-        function selectRegisterRole(role) {
-            currentRegisterRole = role;
-            document.getElementById('registerRoleInput').value = role;
-
-            const btnPenjaga = document.getElementById('btnRegRolePenjaga');
-            const btnAnggota = document.getElementById('btnRegRoleAnggota');
-            const fieldsPenjaga = document.getElementById('fieldsPenjaga');
-            const fieldsAnggota = document.getElementById('fieldsAnggota');
-            const btnSubmit = document.getElementById('textRegisterSubmit');
-
-            const activeCls = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all role-badge-active";
-            const inactiveCls = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all text-[#64748b] hover:text-[#0f172a] hover:bg-white/80";
-
-            btnPenjaga.className = role === 'penjaga' ? activeCls : inactiveCls;
-            btnAnggota.className = role === 'anggota' ? activeCls : inactiveCls;
-
-            if (role === 'penjaga') {
-                fieldsPenjaga.classList.remove('hidden');
-                fieldsAnggota.classList.add('hidden');
-                btnSubmit.innerText = "Daftar Sebagai Penjaga";
-                document.getElementById('regJabatan').required = true;
-                document.getElementById('regDivisi').required = true;
-                document.getElementById('regTipeAnggota').required = false;
-            } else {
-                fieldsPenjaga.classList.add('hidden');
-                fieldsAnggota.classList.remove('hidden');
-                btnSubmit.innerText = "Daftar Sebagai Anggota";
-                document.getElementById('regJabatan').required = false;
-                document.getElementById('regDivisi').required = false;
-                document.getElementById('regTipeAnggota').required = true;
-            }
         }
 
         // Toggle Password Visibility Helper
@@ -583,6 +549,7 @@
             const username = document.getElementById('loginUsername').value.trim();
             const password = document.getElementById('loginPassword').value;
             const role = document.getElementById('loginRoleInput').value;
+            const remember = Boolean(document.getElementById('loginRemember')?.checked);
 
             if (!username || !password) {
                 showToast('Harap isi username dan kata sandi.', 'error');
@@ -608,7 +575,8 @@
                     body: JSON.stringify({
                         username: username,
                         password: password,
-                        role: role
+                        role: role,
+                        remember: remember
                     })
                 });
 
@@ -621,7 +589,11 @@
                     btn.disabled = false;
                     icon.className = 'bi bi-box-arrow-in-right text-base';
                     text.innerText = 'Login';
-                    showToast(data.message || 'Username atau kata sandi tidak valid.', 'error');
+                    let errMsg = data.message || 'Username atau kata sandi tidak valid.';
+                    if (data.errors) {
+                        errMsg = Object.values(data.errors).flat()[0] || errMsg;
+                    }
+                    showToast(errMsg, 'error');
                 }
             } catch (err) {
                 // If network/json fails, fallback to traditional submit

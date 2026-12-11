@@ -53,7 +53,7 @@ class AnggotaPortalController extends Controller
         $memberCode = $anggota->no_anggota;
         $rules = $this->sirkulasi->getRules();
 
-        $books = Buku::with(['kategori', 'pengarang', 'rak'])->orderBy('id')->get()->map(function ($b) {
+        $books = Buku::with(['kategori', 'pengarang', 'rak'])->withCount('peminjaman')->orderBy('id')->get()->map(function ($b) {
             return [
                 'id' => $b->kode_buku,
                 'title' => $b->judul,
@@ -65,7 +65,7 @@ class AnggotaPortalController extends Controller
                 'price' => (int) $b->harga_asli,
                 'cover' => $this->sirkulasi->resolveCoverKey($b->judul),
                 'year' => (int) ($b->tahun_terbit ?? 2020),
-                'popularity' => 50,
+                'popularity' => (int) $b->peminjaman_count,
                 'description' => $b->sinopsis ?? '',
             ];
         })->values()->toArray();

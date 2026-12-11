@@ -33,8 +33,14 @@ const option = (value, label, selected) => `<option value="${esc(value)}" ${valu
 const heading = (title, subtitle = '', actions = '') => `<div class="page-heading spread"><div><h1>${title}</h1>${subtitle ? '<p>' + subtitle + '</p>' : ''}</div>${actions}</div>`;
 const empty = (title, subtitle = '', symbol = 'info') => `<div class="empty">${iconBox(symbol)}<strong>${title}</strong>${subtitle ? '<p>' + subtitle + '</p>' : ''}</div>`;
 const stockBadge = (item) => item.stock > 0 ? badge('Tersedia','success') : badge('Stok habis','warning');
+const runningFine = (data, loan) => {
+    const raw = D.overdue(data, loan);
+    const grace = data.rules?.grace_period ?? 1;
+    const daily = data.rules?.denda_harian ?? D.dailyFine;
+    return Math.max(0, raw - grace) * daily;
+};
 const thumb = (item) => Object.hasOwn(tints, item.cover)
-    ? `<img class="loan-thumb" src="assets/${item.cover}.webp" alt="" loading="lazy">`
+    ? `<img class="loan-thumb" src="/assets/${item.cover}.webp" alt="" loading="lazy">`
     : `<span class="loan-thumb fallback-cover">${icon('menu_book')}</span>`;
 const table = (columns, rows, fallback) => rows.length
     ? `<div class="table-scroll" tabindex="0" aria-label="Tabel data"><table><thead><tr>${columns.map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
@@ -62,7 +68,7 @@ function shell(content) {
 
 function bookArtwork(item) {
     const picture = Object.hasOwn(tints, item.cover)
-        ? `<img class="book-cover" src="assets/${item.cover}.webp" alt="Sampul ${esc(item.title)}" loading="lazy" decoding="async">`
+        ? `<img class="book-cover" src="/assets/${item.cover}.webp" alt="Sampul ${esc(item.title)}" loading="lazy" decoding="async">`
         : '';
     return `<div class="book-art" style="--cover-tint:${tints[item.cover] || '#eeeef9'}">
         ${picture}
@@ -114,7 +120,7 @@ function home() {
         return days >= 0 && days <= 1;
     }).sort((a,b) => a.dueOn.localeCompare(b.dueOn))[0];
     const late = loans.filter((loan) => D.overdue(state,loan)).sort((a,b) => a.dueOn.localeCompare(b.dueOn))[0];
-    const showcase = ['BK-001','BK-002','BK-003','BK-005'].map(getBook).filter(Boolean);
+    const showcase = [...state.books].slice(-4).reverse();
     const popular = [...state.books].sort((a,b) => b.popularity - a.popularity).slice(0,3);
     return `<section class="member-hero" aria-labelledby="welcome-title"><div><span class="hero-id">${icon('badge')} Anggota · ${esc(member.id)}</span>
         <h1 id="welcome-title">Halo, ${esc(member.name.split(/\s+/)[0])}!</h1><p>Temukan bacaan berikutnya dan kelola pinjamanmu di Libro Space.</p>
@@ -122,7 +128,7 @@ function home() {
         </div></section>
         ${soon || late ? `<section class="alert-grid" aria-label="Pengingat pinjaman">
         ${soon ? alertCard(soon,'calendar_month',getBook(soon.bookId).title + ' ' + (soon.dueOn === state.today ? 'jatuh tempo hari ini' : 'jatuh tempo besok'),'Batas pengembalian ' + formatDate(soon.dueOn),'warning') : ''}
-        ${late ? alertCard(late,'warning',getBook(late.bookId).title + ' terlambat ' + D.overdue(state,late) + ' hari','Denda berjalan ' + money(D.overdue(state,late) * D.dailyFine),'danger') : ''}</section>` : ''}
+        ${late ? alertCard(late,'warning',getBook(late.bookId).title + ' terlambat ' + D.overdue(state,late) + ' hari','Denda berjalan ' + money(runningFine(state,late)),'danger') : ''}</section>` : ''}
         <div class="home-grid">
             <section class="panel"><div class="section-heading spread"><div><h2>Pinjaman Aktif ${badge(loans.length,'info')}</h2><p>${loans.length} dari ${D.loanLimit} kuota buku sedang dipinjam</p></div>
                 ${link('Lihat semua','pinjaman','flat compact','arrow_forward')}</div>
@@ -166,7 +172,7 @@ function catalogResults() {
 function catalogPage() {
     return `<header class="catalog-heading">
         <div class="catalog-heading-icon">${icon('library_books')}</div>
-        <div><h1>Katalog Buku</h1><p>Cari judul, cek ketersediaan, dan reservasi buku perpustakaan.</p></div>
+        <div><h1>Katalog Buku</h1><p>Cari judul, cek ketersediaan, dan lihat lokasi rak buku perpustakaan.</p></div>
     </header>
     <div class="panel catalog-bar" role="search" aria-label="Cari dan filter buku">
         <div class="field catalog-query">
@@ -236,10 +242,10 @@ function history() {
 function myFines() {
     const data = state.fines.filter((fine) => fine.memberId === D.memberId);
     const unpaid = data.filter((fine) => !fine.paidOn).reduce((total,fine) => total + fine.total,0);
-    const rows = data.map((fine) => row(`<strong>${esc(getBook(findLoan(fine.loanId).bookId).title)}</strong><small>${esc(fine.id)}</small>`,
+    const rows = data.map((fine) => row(`<strong>${esc(getBook(findLoan(fine.loanId)?.bookId)?.title || 'Buku')}</strong><small>${esc(fine.id)}</small>`,
         formatDate(fine.recordedOn),money(fine.total),fine.paidOn ? badge('Lunas','success') : badge('Belum lunas','warning'),
         button('Rincian','fine-detail',fine.id,'compact')));
-    return heading('Denda Saya','Pembayaran dicatat oleh Petugas di meja sirkulasi.') + `<section class="panel">${loanTabs()}
+    return heading('Denda Saya','Pembayaran dicatat oleh Penjaga di meja sirkulasi.') + `<section class="panel">${loanTabs()}
         <div class="section-heading spread"><div><h2>Total belum lunas</h2><p>Tagihan pengembalian yang sudah tercatat</p></div>${badge(money(unpaid),unpaid ? 'warning' : 'success')}</div>
         ${table(['Buku','Tanggal','Tagihan','Status','Aksi'],rows,'Belum ada tagihan tercatat.')}</section>`;
 }
@@ -282,7 +288,7 @@ function profile() {
         </dl>
         <div class="flow">
             ${button('Edit profil','edit-profile','','primary','edit')}
-            ${button('Ubah Kata Sandi','change-password','','','lock')}
+            <button class="button" type="button" data-action="change-password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Ubah Kata Sandi</button>
             ${link('Kartu anggota','kartu','','qr_code_2')}
             ${button('Keluar','logout','','','logout')}
         </div>
@@ -291,12 +297,12 @@ function profile() {
 
 function membership() {
     const member = currentMember();
-    return heading('Kartu Anggota Digital','Tunjukkan QR atau nomor anggota kepada petugas.',link('Kembali ke profil','profil','compact','arrow_back')) +
+    return heading('Kartu Anggota Digital','Tunjukkan QR atau nomor anggota kepada penjaga.',link('Kembali ke profil','profil','compact','arrow_back')) +
         `<div class="stack" style="max-width:620px"><section class="member-id-card">
         <div class="spread"><div><strong>Libro Space</strong><p class="muted">Kartu anggota perpustakaan</p></div>${iconBox('local_library')}</div>
         <div class="flow"><div class="membership-meta"><h3>${esc(member.name)}</h3><p class="mono">${esc(member.id)}</p><p class="muted" style="margin-top:9px">Berlaku hingga ${formatDate(member.expiresOn)}</p></div>
-        <img src="assets/kartu-anggota.png" alt="QR nomor anggota ${esc(member.id)}"></div></section>
-        <div class="flow non-print"><a class="button primary" download="QR-${esc(member.id)}.png" href="assets/kartu-anggota.png">${icon('download')} Unduh QR</a>
+        <img src="/assets/kartu-anggota.png" alt="QR nomor anggota ${esc(member.id)}"></div></section>
+        <div class="flow non-print"><a class="button primary" download="QR-${esc(member.id)}.png" href="/assets/kartu-anggota.png">${icon('download')} Unduh QR</a>
         ${button('Cetak kartu','print-card','','','print')}</div></div>`;
 }
 
@@ -342,10 +348,11 @@ function loanDialog(id) {
     const loan = findLoan(id);
     const status = D.loanLabel(state,loan);
     const block = eligible(state,loan);
+    const maxExt = state.rules?.max_perpanjangan ?? 2;
     openDialog('Detail pinjaman', `<div class="spread"><h3>${esc(getBook(loan.bookId).title)}</h3>${badge(status.label,status.tone)}</div>
         <dl class="detail-list">${detail('Kode',loan.id)}${detail('Dipinjam',formatDate(loan.openedOn))}${detail('Jatuh tempo',formatDate(loan.dueOn))}
-        ${detail('Perpanjangan',loan.extensions + ' dari 2 kali')}${loan.returnedOn ? detail('Dikembalikan',formatDate(loan.returnedOn)) : ''}
-        ${D.overdue(state,loan) && !loan.returnedOn ? detail('Denda berjalan',money(D.overdue(state,loan) * D.dailyFine)) : ''}</dl>
+        ${detail('Perpanjangan',loan.extensions + ' dari ' + maxExt + ' kali')}${loan.returnedOn ? detail('Dikembalikan',formatDate(loan.returnedOn)) : ''}
+        ${D.overdue(state,loan) && !loan.returnedOn ? detail('Denda berjalan',money(runningFine(state,loan))) : ''}</dl>
         ${block && !loan.returnedOn ? `<p class="hint warning">${icon('info')}${esc(block)}</p>` : ''}
         <div class="dialog-actions">${block ? button('Tutup','close') : button('Perpanjang','extend-loan',id,'primary','sync')}</div>`);
 }

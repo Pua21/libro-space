@@ -56,8 +56,12 @@ class DashboardController extends Controller
             'tingkat_kembali' => "{$tingkatKembali}% selesai"
         ];
 
+        $monthExpr = \Illuminate\Support\Facades\DB::getDriverName() === 'sqlite'
+            ? "CAST(strftime('%m', tgl_pinjam) AS INTEGER)"
+            : 'MONTH(tgl_pinjam)';
+
         $monthlyRaw = Peminjaman::whereYear('tgl_pinjam', 2026)
-            ->selectRaw('MONTH(tgl_pinjam) as bulan, COUNT(*) as total')
+            ->selectRaw("{$monthExpr} as bulan, COUNT(*) as total")
             ->groupBy('bulan')
             ->pluck('total', 'bulan')
             ->toArray();
@@ -69,7 +73,7 @@ class DashboardController extends Controller
 
         $monthlyReturnedRaw = Peminjaman::whereYear('tgl_pinjam', 2026)
             ->where('status', 'kembali')
-            ->selectRaw('MONTH(tgl_pinjam) as bulan, COUNT(*) as total')
+            ->selectRaw("{$monthExpr} as bulan, COUNT(*) as total")
             ->groupBy('bulan')
             ->pluck('total', 'bulan')
             ->toArray();

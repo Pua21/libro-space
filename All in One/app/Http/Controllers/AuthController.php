@@ -19,6 +19,17 @@ class AuthController extends Controller
      */
     public function showLoginForm()
     {
+        if (Auth::check() && Auth::user()->status === 'aktif') {
+            $role = Auth::user()->role;
+            if ($role === 'penjaga') {
+                return redirect()->route('penjaga.portal');
+            }
+            if ($role === 'anggota') {
+                return redirect()->route('anggota.portal');
+            }
+            return redirect()->route('dashboard');
+        }
+
         return view('auth.login');
     }
 
@@ -44,7 +55,7 @@ class AuthController extends Controller
 
         $password = $request->input('password');
         $role = $request->input('role');
-        $remember = $request->has('remember');
+        $remember = $request->boolean('remember');
 
         // Look up user by username first
         $user = User::where('username', $identifier)->first();
@@ -187,7 +198,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:150',
             'username' => 'required|string|max:50|unique:users,username',
             'email' => 'required|email|max:100|unique:users,email',
-            'password' => 'required|string|min:4|confirmed',
+            'password' => 'required|string|min:6|confirmed',
             'no_telepon' => 'required|string|max:20',
         ];
 
@@ -212,7 +223,7 @@ class AuthController extends Controller
             'email.required' => 'Alamat email wajib diisi.',
             'email.unique' => 'Alamat email sudah terdaftar di sistem.',
             'password.required' => 'Kata sandi wajib diisi.',
-            'password.min' => 'Kata sandi minimal 4 karakter.',
+            'password.min' => 'Kata sandi minimal 6 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'no_telepon.required' => 'Nomor kontak telepon/WhatsApp wajib diisi.',
             'nip.unique' => 'NIP sudah terdaftar untuk penjaga lain.',
