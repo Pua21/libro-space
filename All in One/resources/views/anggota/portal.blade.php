@@ -13,6 +13,7 @@
         window.__LIBRO_DB_STATE__ = @json($portalState ?? null);
         window.__LIBRO_MEMBER_ID__ = @json($memberCode ?? 'AGT-DEMO-001');
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
     <script src="{{ asset('web-anggota/demo-store.js') }}" defer></script>
     <script src="{{ asset('web-anggota/app.js') }}" defer></script>
 </head>
