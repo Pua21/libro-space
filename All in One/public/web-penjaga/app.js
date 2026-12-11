@@ -9,6 +9,10 @@ let toastTimer;
 let state = D.read();
 let page = 'dashboard';
 let reportDate = state.today;
+let memberSearchQuery = '';
+let qrStream = null;
+let qrScanRaf = 0;
+let qrScannerActive = false;
 const draft = { member: '', books: [] };
 const filters = { buku: { query: '', value: '' }, anggota: { query: '', value: '' }, riwayat: { query: '', value: '' }, denda: { query: '', value: 'belum' }, pengembalian: { query: '', value: '' } };
 const conditions = { baik: 'Baik', rusak_ringan: 'Rusak ringan', rusak_berat: 'Rusak berat', hilang: 'Hilang' };
@@ -137,9 +141,17 @@ function memberRows() {
 }
 
 function selectedMemberSummary(item) {
-    if (!item) return '<p class="muted option-result">Pilih anggota untuk memeriksa status dan kuota.</p>';
+    if (!item) return '<p class="muted option-result">Pilih anggota atau scan QR kartu anggota untuk memeriksa profil, status, dan kuota.</p>';
     return `<div class="panel pad option-result"><div class="spread">${displayPerson(item)}${status(item.status)}</div>
-        <dl class="detail-list">${detail('Pinjaman aktif', D.active(state, item.id).length + ' dari ' + D.loanLimit)}${detail('Denda belum lunas', money(sum(D.outstanding(state, item.id), 'total')))}</dl></div>`;
+        <dl class="detail-list">
+            ${detail('No. Anggota', item.id)}
+            ${detail('Jenis / Unit', (item.type || 'Anggota') + (item.unit ? ' · ' + item.unit : ''))}
+            ${detail('Email', item.email || '—')}
+            ${detail('Telepon', item.phone || '—')}
+            ${detail('Berlaku hingga', formatDate(item.expiresOn))}
+            ${detail('Pinjaman aktif', D.active(state, item.id).length + ' dari ' + D.loanLimit)}
+            ${detail('Denda belum lunas', money(sum(D.outstanding(state, item.id), 'total')))}
+        </dl></div>`;
 }
 
 function blockers(data, id, itemIds) {
@@ -153,6 +165,18 @@ function blockers(data, id, itemIds) {
     return reasons;
 }
 
+function filteredBorrowMembers() {
+    if (!memberSearchQuery.trim()) return state.members;
+    return state.members.filter((item) => D.matches(memberSearchQuery, item.id, item.name, item.unit, item.email, item.phone));
+}
+
+function renderBorrowMemberOptions() {
+    const matched = filteredBorrowMembers();
+    const list = matched.length ? matched : (draft.member && person(draft.member) ? [person(draft.member)] : []);
+    return `<option value="">${matched.length ? 'Pilih anggota (' + matched.length + ' ditemukan)' : 'Tidak ada anggota yang cocok'}</option>` +
+        options(list.map((item) => [item.id, item.id + ' · ' + item.name + (item.unit ? ' (' + item.unit + ')' : '')]), draft.member);
+}
+
 function borrowing() {
     const member = person(draft.member);
     const reasons = blockers(state, draft.member, draft.books);
@@ -161,9 +185,21 @@ function borrowing() {
         const item = book(id);
         return `<div class="spread selected-item"><div><strong>${esc(item.title)}</strong><p class="muted">${esc(item.id)} · Rak ${esc(item.rack)}</p></div>${btn('Hapus', 'remove-book', item.id, 'compact', 'remove')}</div>`;
     }).join('');
-    return title('Peminjaman baru', 'Pilih anggota dan buku untuk mencatat transaksi sirkulasi.') + `<div class="form-layout">
+    return title('Peminjaman baru', 'Scan QR kartu anggota atau cari anggota untuk mencatat transaksi peminjaman buku.') + `<div class="form-layout">
         <div class="stack">
-            <section class="panel form-step"><h2>Identifikasi anggota</h2><label class="field">Nomor anggota atau nama<select id="borrow-member"><option value="">Pilih anggota</option>${options(state.members.map((item) => [item.id, item.id + ' · ' + item.name]), draft.member)}</select></label>${selectedMemberSummary(member)}</section>
+            <section class="panel form-step">
+                <div class="spread" style="margin-bottom:10px;gap:10px;flex-wrap:wrap;">
+                    <h2 style="margin:0;">Identifikasi anggota</h2>
+                    ${btn('Buka Kamera (Scan QR)', 'open-qr-scanner', '', 'primary compact', 'qr_code_scanner')}
+                </div>
+                <label class="field">Cari anggota
+                    <span class="search-box">${icon('search')}<input id="borrow-member-search" type="search" value="${esc(memberSearchQuery)}" placeholder="Cari nama, nomor anggota (AGT-0001), unit, atau email..." autocomplete="off"></span>
+                </label>
+                <label class="field">Pilih anggota
+                    <select id="borrow-member">${renderBorrowMemberOptions()}</select>
+                </label>
+                ${selectedMemberSummary(member)}
+            </section>
             <section class="panel form-step"><h2>Tambah buku</h2><form data-form="add-draft-book" class="flow"><label class="search-box flex-main">${icon('search')}<input name="book" list="book-codes" placeholder="Judul, kode, atau ISBN" aria-label="Judul, kode, atau ISBN" autocomplete="off" required></label>
                 <datalist id="book-codes">${state.books.map((item) => `<option value="${esc(item.id)}">${esc(item.title)}</option>`).join('')}</datalist><button class="button primary">${icon('add')} Tambah buku</button></form>
                 ${cards || '<p class="muted option-result">Belum ada buku yang dipilih.</p>'}</section>
@@ -600,7 +636,8 @@ function updateQuickResults(query) {
 
 const actions = {
     menu: menuToggle,
-    close: () => dialog.close(),
+    close: () => { stopQrScanner(); dialog.close(); },
+    'open-qr-scanner': openQrScanner,
     'edit-book': bookDialog,
     'edit-member': memberDialog,
     'loan-detail': (id) => loanReceipt(findLoan(id)),
@@ -635,6 +672,20 @@ document.addEventListener('submit', (event) => {
 });
 document.addEventListener('input', (event) => {
     if (event.target.id === 'quick-search') updateQuickResults(event.target.value);
+    if (event.target.id === 'borrow-member-search') {
+        memberSearchQuery = event.target.value;
+        const selectEl = document.querySelector('#borrow-member');
+        if (selectEl) {
+            selectEl.innerHTML = renderBorrowMemberOptions();
+            const matched = filteredBorrowMembers();
+            if (matched.length === 1 && matched[0].id !== draft.member) {
+                draft.member = matched[0].id;
+                selectEl.value = matched[0].id;
+                const summaryEl = selectEl.closest('.form-step')?.querySelector('.option-result');
+                if (summaryEl) summaryEl.outerHTML = selectedMemberSummary(matched[0]);
+            }
+        }
+    }
     if (event.target.dataset.filter) {
         filters[page][event.target.dataset.filter] = event.target.value;
         document.querySelector('#list-results').innerHTML = lists[page]();
@@ -642,11 +693,15 @@ document.addEventListener('input', (event) => {
 });
 document.addEventListener('change', (event) => {
     if (event.target.id === 'borrow-member') { draft.member = event.target.value; render(); document.querySelector('#borrow-member').focus(); }
+    if (event.target.id === 'qr-file-input' && event.target.files?.[0]) {
+        decodeQrFromFile(event.target.files[0]);
+    }
     if (event.target.id === 'report-date' && event.target.value) { reportDate = event.target.value; render(); }
     if (event.target.name === 'condition' && event.target.form.dataset.form === 'save-return') {
         document.querySelector('#return-total').textContent = money(projectedFine(findLoan(event.target.form.dataset.id),event.target.value).total);
     }
 });
+dialog.addEventListener('close', () => stopQrScanner());
 document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (document.querySelector('.sidebar.open') && !dialog.open) menuToggle();
@@ -654,11 +709,142 @@ document.addEventListener('keydown', (event) => {
 });
 window.addEventListener('hashchange', () => {
     if (location.hash === '#konten') return;
+    stopQrScanner();
     if (dialog.open) dialog.close();
     render();
     window.scrollTo(0,0);
     document.querySelector('#konten').focus({ preventScroll: true });
 });
+
+function stopQrScanner() {
+    qrScannerActive = false;
+    if (qrScanRaf) {
+        cancelAnimationFrame(qrScanRaf);
+        qrScanRaf = 0;
+    }
+    if (qrStream) {
+        qrStream.getTracks().forEach((track) => track.stop());
+        qrStream = null;
+    }
+}
+
+function resolveMemberFromQr(rawText) {
+    let text = String(rawText || '').trim();
+    if (!text) return null;
+    if (text.startsWith('{')) {
+        try {
+            const parsed = JSON.parse(text);
+            text = String(parsed.no_anggota || parsed.memberId || parsed.id || text).trim();
+        } catch (e) {}
+    }
+    text = text.replace(/^LIBRO:/i, '').replace(/^BAR-/i, '').trim();
+    const lower = text.toLowerCase();
+    return state.members.find((m) =>
+        String(m.id || '').toLowerCase() === lower ||
+        String(m.email || '').toLowerCase() === lower ||
+        String(m.name || '').toLowerCase() === lower
+    ) || null;
+}
+
+function applyScannedQr(rawText) {
+    const matched = resolveMemberFromQr(rawText);
+    const statusEl = document.getElementById('qr-scan-status');
+    if (!matched) {
+        if (statusEl) statusEl.textContent = `QR terbaca ("${rawText}"), tetapi anggota tidak ditemukan di database.`;
+        showToast(`QR "${rawText}" tidak cocok dengan data anggota.`, true);
+        return false;
+    }
+    stopQrScanner();
+    draft.member = matched.id;
+    memberSearchQuery = matched.id;
+    if (dialog.open) dialog.close();
+    render();
+    showToast(`QR terdeteksi: ${matched.name} (${matched.id})`);
+    return true;
+}
+
+async function decodeQrFromImageSource(source, width, height) {
+    if ('BarcodeDetector' in window) {
+        try {
+            const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+            const codes = await detector.detect(source);
+            if (codes.length && codes[0].rawValue) return codes[0].rawValue;
+        } catch (e) {}
+    }
+    if (typeof window.jsQR === 'function') {
+        const canvas = document.getElementById('qr-canvas') || document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(source, 0, 0, width, height);
+        const imageData = ctx.getImageData(0, 0, width, height);
+        const result = window.jsQR(imageData.data, width, height, { inversionAttempts: 'dontInvert' });
+        if (result && result.data) return result.data;
+    }
+    return null;
+}
+
+function decodeQrFromFile(file) {
+    const statusEl = document.getElementById('qr-scan-status');
+    if (statusEl) statusEl.textContent = 'Membaca gambar QR...';
+    const img = new Image();
+    img.onload = async () => {
+        const raw = await decodeQrFromImageSource(img, img.naturalWidth, img.naturalHeight);
+        URL.revokeObjectURL(img.src);
+        if (raw) {
+            applyScannedQr(raw);
+        } else {
+            if (statusEl) statusEl.textContent = 'QR Code tidak terdeteksi pada gambar tersebut.';
+            showToast('QR Code tidak terbaca pada gambar.', true);
+        }
+    };
+    img.src = URL.createObjectURL(file);
+}
+
+async function openQrScanner() {
+    stopQrScanner();
+    openDialog('Scan QR Kartu Anggota', `
+        <div class="stack">
+            <div style="position:relative;border-radius:12px;overflow:hidden;background:#0f172a;min-height:220px;display:grid;place-items:center;">
+                <video id="qr-video" autoplay playsinline muted style="width:100%;max-height:280px;object-fit:cover;display:block;"></video>
+                <canvas id="qr-canvas" style="display:none;"></canvas>
+            </div>
+            <p id="qr-scan-status" class="muted" style="margin:0;">Mengaktifkan kamera...</p>
+            <label class="field">Atau pilih gambar QR dari perangkat (opsional)
+                <input type="file" id="qr-file-input" accept="image/*">
+            </label>
+            <div class="dialog-actions">${btn('Tutup', 'close', '', 'outline')}</div>
+        </div>
+    `);
+
+    const video = document.getElementById('qr-video');
+    const statusEl = document.getElementById('qr-scan-status');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (statusEl) statusEl.textContent = 'Kamera tidak tersedia di browser/konteks ini. Gunakan upload gambar QR di bawah.';
+        return;
+    }
+
+    try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        video.srcObject = qrStream;
+        await video.play();
+        if (statusEl) statusEl.textContent = 'Arahkan QR Code kartu anggota ke kamera...';
+        qrScannerActive = true;
+
+        const scanFrame = async () => {
+            if (!qrScannerActive || !dialog.open) return;
+            if (video.readyState >= 2 && video.videoWidth > 0) {
+                const raw = await decodeQrFromImageSource(video, video.videoWidth, video.videoHeight);
+                if (raw && applyScannedQr(raw)) return;
+            }
+            qrScanRaf = requestAnimationFrame(scanFrame);
+        };
+        qrScanRaf = requestAnimationFrame(scanFrame);
+    } catch (err) {
+        if (statusEl) statusEl.textContent = 'Izin kamera ditolak atau kamera tidak ditemukan. Anda dapat mengunggah gambar QR di bawah.';
+    }
+}
 window.addEventListener('storage', (event) => { if (event.key === D.storageKey && !dialog.open) render(); });
 render();
 

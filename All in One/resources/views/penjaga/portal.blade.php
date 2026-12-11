@@ -12,6 +12,7 @@
     <script>
         window.__LIBRO_DB_STATE__ = @json($portalState ?? null);
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
     <script src="{{ asset('web-penjaga/demo-store.js') }}" defer></script>
     <script src="{{ asset('web-penjaga/app.js') }}" defer></script>
 </head>
