@@ -532,6 +532,16 @@ function renderReportPaginationButtons(totalPages) {
     container.appendChild(nextBtn);
 }
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    })[ch]);
+}
+
 function renderTableRows(rows, tabKey) {
     const tbody = document.getElementById('reportTableBody');
     tbody.innerHTML = '';
@@ -541,32 +551,32 @@ function renderTableRows(rows, tabKey) {
             const tr = document.createElement('tr');
             tr.className = "hover:bg-slate-50/70 transition-colors";
             tr.innerHTML = `
-                <td class="py-4 pl-2 font-bold text-[#554fed] font-mono">${r.kode}</td>
+                <td class="py-4 pl-2 font-bold text-[#554fed] font-mono">${escapeHtml(r.kode)}</td>
                 <td class="py-4">
                     <div class="flex items-center gap-2.5">
                         <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">
-                            ${r.inisial}
+                            ${escapeHtml(r.inisial)}
                         </div>
                         <div>
-                            <p class="font-bold text-[#1e293b] leading-tight">${r.anggota}</p>
-                            <p class="text-[10px] text-[#64748b] font-mono">${r.no}</p>
+                            <p class="font-bold text-[#1e293b] leading-tight">${escapeHtml(r.anggota)}</p>
+                            <p class="text-[10px] text-[#64748b] font-mono">${escapeHtml(r.no)}</p>
                         </div>
                     </div>
                 </td>
                 <td class="py-4">
                     <div class="flex items-center gap-2">
                         <i class="bi bi-book text-[#554fed]"></i>
-                        <span class="font-medium text-[#1e293b]">${r.buku}</span>
+                        <span class="font-medium text-[#1e293b]">${escapeHtml(r.buku)}</span>
                     </div>
                 </td>
-                <td class="py-4 text-[#64748b]">${r.tgl_p}</td>
+                <td class="py-4 text-[#64748b]">${escapeHtml(r.tgl_p)}</td>
                 <td class="py-4">
-                    <span class="${r.is_late ? 'text-[#ef4444] font-bold' : 'text-[#1e293b] font-medium'}">${r.tgl_k}</span>
+                    <span class="${r.is_late ? 'text-[#ef4444] font-bold' : 'text-[#1e293b] font-medium'}">${escapeHtml(r.tgl_k)}</span>
                 </td>
                 <td class="py-4 text-center">
-                    ${getStatusBadge(r.status)}
+                    ${getStatusBadge(escapeHtml(r.status))}
                 </td>
-                <td class="py-4 text-[#64748b] font-medium">${r.petugas}</td>
+                <td class="py-4 text-[#64748b] font-medium">${escapeHtml(r.petugas)}</td>
             `;
             tbody.appendChild(tr);
         });
@@ -575,12 +585,12 @@ function renderTableRows(rows, tabKey) {
             const tr = document.createElement('tr');
             tr.className = "hover:bg-slate-50/70 transition-colors";
             tr.innerHTML = `
-                <td class="py-4 pl-2 font-bold text-[#554fed] font-mono">${r.col1}</td>
-                <td class="py-4 font-bold text-[#1e293b]">${r.col2}</td>
-                <td class="py-4 text-[#64748b] font-medium">${r.col3}</td>
-                <td class="py-4 text-[#64748b]">${r.col4}</td>
-                <td class="py-4 font-medium text-[#1e293b]">${r.col5}</td>
-                <td class="py-4 text-center">${getStatusBadge(r.status, r.col6)}</td>
+                <td class="py-4 pl-2 font-bold text-[#554fed] font-mono">${escapeHtml(r.col1)}</td>
+                <td class="py-4 font-bold text-[#1e293b]">${escapeHtml(r.col2)}</td>
+                <td class="py-4 text-[#64748b] font-medium">${escapeHtml(r.col3)}</td>
+                <td class="py-4 text-[#64748b]">${escapeHtml(r.col4)}</td>
+                <td class="py-4 font-medium text-[#1e293b]">${escapeHtml(r.col5)}</td>
+                <td class="py-4 text-center">${getStatusBadge(escapeHtml(r.status), escapeHtml(r.col6))}</td>
                 <td class="py-4 text-[#64748b] font-medium">Penjaga Terdaftar</td>
             `;
             tbody.appendChild(tr);

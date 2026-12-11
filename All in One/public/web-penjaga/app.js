@@ -392,7 +392,7 @@ function returnDialog(loan) {
 function payDialog(fine) {
     openDialog('Pembayaran denda', `<form data-form="save-fine" data-id="${esc(fine.id)}" class="stack">
         <dl class="detail-list">${detail('Anggota',person(fine.memberId).name)}${detail('Total tagihan',money(fine.total))}</dl>
-        ${select('Metode pembayaran','method',[['Tunai','Tunai'],['QRIS','QRIS (simulasi)'],['Transfer','Transfer (simulasi)']],'Tunai')}
+        ${select('Metode pembayaran','method',[['Tunai','Tunai'],['QRIS','QRIS'],['Transfer','Transfer Bank']],'Tunai')}
         ${input('Nominal diterima (Rp)','tender',fine.total,'required type="number" min="' + fine.total + '" max="99999999"')}
         ${formActions('Catat pembayaran')}</form>`);
 }

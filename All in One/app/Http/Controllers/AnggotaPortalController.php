@@ -200,9 +200,9 @@ class AnggotaPortalController extends Controller
                 'staff' => [
                     'name' => 'Penjaga Sirkulasi',
                     'unit' => 'Sirkulasi & Layanan',
-                    'email' => 'penjaga.demo@example.test',
+                    'email' => 'sirkulasi@librospace.id',
                     'phone' => '0215550124',
-                    'nip' => 'PNJ-DEMO-001',
+                    'nip' => 'PNJ-001',
                 ],
                 'sequences' => [
                     'PJ' => (Peminjaman::max('id') ?? 0) + 1,

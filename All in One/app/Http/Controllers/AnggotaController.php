@@ -74,12 +74,13 @@ class AnggotaController extends Controller
             'kontak' => 'required|string|max:20',
             'tipe_anggota' => 'nullable|in:mahasiswa,dosen,staf,umum',
             'alamat' => 'nullable|string|max:500',
-            'password' => 'required|string|min:4',
+            'password' => 'required|string|min:6',
         ]);
 
         DB::beginTransaction();
         try {
-            $baseUsername = $validated['no_anggota'] ?: ('AGT-' . rand(1000, 9999));
+            $providedNo = $validated['no_anggota'] ?? null;
+            $baseUsername = $providedNo ?: ('AGT-' . rand(1000, 9999));
             $username = $baseUsername;
             while (User::where('username', $username)->exists()) {
                 $username = 'AGT-' . rand(1000, 9999);
@@ -95,7 +96,7 @@ class AnggotaController extends Controller
                 'status' => 'aktif',
             ]);
 
-            $noAnggota = $validated['no_anggota'] ?: ('AGT-' . str_pad($user->id, 4, '0', STR_PAD_LEFT));
+            $noAnggota = $providedNo ?: ('AGT-' . str_pad($user->id, 4, '0', STR_PAD_LEFT));
             if (Anggota::where('no_anggota', $noAnggota)->exists()) {
                 $noAnggota = $username;
             }
@@ -133,9 +134,10 @@ class AnggotaController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
+            \Log::error('AnggotaController store failed', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyimpan anggota: ' . $e->getMessage()
+                'message' => 'Gagal menyimpan data anggota. Silakan periksa kembali isian Anda.'
             ], 500);
         }
     }

@@ -39,12 +39,12 @@ class PenjagaController extends Controller
         ];
 
         $selectedPenjaga = $penjagaList[0] ?? [
-            'id' => 1,
-            'nama' => 'Penjaga Demo',
+            'id' => 0,
+            'nama' => 'Belum Ada Penjaga',
             'role' => 'Penjaga Meja Sirkulasi',
-            'username' => 'penjaga_demo',
-            'email' => 'penjaga.demo@example.test',
-            'terakhir_login' => 'Hari ini',
+            'username' => '-',
+            'email' => '-',
+            'terakhir_login' => '-',
             'status' => 'Aktif',
             'avatar' => 'images/avatar-budi.png',
         ];
@@ -61,7 +61,7 @@ class PenjagaController extends Controller
             'role' => 'required|string|max:100',
             'divisi' => 'nullable|string|max:100',
             'no_telepon' => 'nullable|string|max:20',
-            'password' => 'required|string|min:4',
+            'password' => 'required|string|min:6',
         ]);
 
         DB::beginTransaction();
@@ -102,9 +102,10 @@ class PenjagaController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
+            \Log::error('PenjagaController store failed', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyimpan penjaga: ' . $e->getMessage(),
+                'message' => 'Gagal menyimpan akun penjaga. Silakan periksa kembali isian Anda.',
             ], 500);
         }
     }
@@ -113,10 +114,12 @@ class PenjagaController extends Controller
     {
         $validated = $request->validate([
             'username' => 'required|string',
-            'new_password' => 'required|string|min:4',
+            'new_password' => 'required|string|min:6',
         ]);
 
-        $user = User::where('username', $validated['username'])->firstOrFail();
+        $user = User::where('username', $validated['username'])
+            ->where('role', 'penjaga')
+            ->firstOrFail();
         $user->update(['password' => Hash::make($validated['new_password'])]);
 
         $this->recordActivity('Penjaga', 'Ubah', 'mereset kata sandi akun penjaga', $user->username);

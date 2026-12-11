@@ -24,7 +24,14 @@ window.LibroDemo = (() => {
     const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character]);
-    const icon = (name) => '<span class="symbol" aria-hidden="true">' + esc(name) + '</span>';
+    const svgIcons = {
+        logout: '<svg class="symbol-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+        qr_code_scanner: '<svg class="symbol-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-4z"/></svg>',
+        flip: '<svg class="symbol-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg>',
+        screen_rotation: '<svg class="symbol-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>',
+        lock: '<svg class="symbol-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    };
+    const icon = (name) => svgIcons[name] || ('<span class="symbol" aria-hidden="true">' + esc(name) + '</span>');
     const money = (amount) => rupiah.format(amount);
     const formatDate = (value, full = false) => value ? (full ? longDate : shortDate).format(date(value)) : '—';
     const person = (state, id) => state.members.find((member) => member.id === id);
@@ -84,7 +91,7 @@ window.LibroDemo = (() => {
             ],
             reservations: [],
             reminders: [],
-            staff: { name: 'Penjaga Demo', unit: 'Sirkulasi & Layanan', email: 'penjaga.demo@example.test', phone: '0215550123', nip: 'PTG-DEMO-001' },
+            staff: { name: 'Penjaga Sirkulasi', unit: 'Sirkulasi & Layanan', email: 'sirkulasi@librospace.id', phone: '0215550123', nip: 'PNJ-001' },
             sequences: { PJ: 9, DN: 1, NT: 2, RS: 0, BK: 7, AGT: 5 },
         };
     }

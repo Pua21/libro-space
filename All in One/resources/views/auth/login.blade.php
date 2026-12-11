@@ -233,31 +233,6 @@
                             Daftar Sekarang &rarr;
                         </button>
                     </div>
-
-                    <!-- Quick Demo Login Buttons (Admin, Penjaga, Anggota) -->
-                    <div class="mt-5 pt-4 border-t border-gray-100">
-                        <p class="text-[10px] font-bold text-[#64748b] uppercase tracking-wider mb-2.5">Login Cepat Demo:</p>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button type="button"
-                                    onclick="quickDemoLogin('admin')"
-                                    class="py-2 px-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 hover:bg-indigo-100 text-[#3730a3] text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-                                <i class="bi bi-shield-lock"></i>
-                                <span>Demo Admin</span>
-                            </button>
-                            <button type="button"
-                                    onclick="quickDemoLogin('penjaga')"
-                                    class="py-2 px-2.5 rounded-xl border border-sky-100 bg-sky-50/70 hover:bg-sky-100 text-sky-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-                                <i class="bi bi-person-badge"></i>
-                                <span>Demo Penjaga</span>
-                            </button>
-                            <button type="button"
-                                    onclick="quickDemoLogin('anggota')"
-                                    class="py-2 px-2.5 rounded-xl border border-emerald-100 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-                                <i class="bi bi-people"></i>
-                                <span>Demo Anggota</span>
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
 
@@ -414,7 +389,7 @@
     </div>
 
     <!-- MODAL LUPA PASSWORD / BANTUAN PEMULIHAN -->
-    <div id="modalForgotPassword" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div id="modalForgotPassword" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
             <div class="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
                 <div class="flex items-center gap-2.5">
@@ -510,22 +485,6 @@
                 placeholder.placeholder = "Masukkan username anggota...";
                 registerCallout.classList.remove('hidden');
             }
-        }
-
-        // Quick Demo Login for all 3 roles
-        function quickDemoLogin(role) {
-            const demoCredentials = {
-                admin: { username: 'admin.utama', password: 'AdminSecretLibrary2024!' },
-                penjaga: { username: 'penjaga_demo', password: 'Penjaga2026!' },
-                anggota: { username: 'AGT-DEMO-001', password: 'Anggota2026!' },
-            };
-            const creds = demoCredentials[role];
-            if (!creds) return;
-
-            selectLoginRole(role);
-            document.getElementById('loginUsername').value = creds.username;
-            document.getElementById('loginPassword').value = creds.password;
-            document.getElementById('formLogin').requestSubmit();
         }
 
         // Toggle Password Visibility Helper
@@ -640,17 +599,10 @@
                 no_telepon: phone,
                 password: password,
                 password_confirmation: passwordConfirm,
+                tipe_anggota: document.getElementById('regTipeAnggota').value,
+                jurusan_unit: document.getElementById('regJurusan').value.trim(),
+                alamat: document.getElementById('regAlamat').value.trim(),
             };
-
-            if (role === 'penjaga') {
-                payload.nip = document.getElementById('regNip').value.trim();
-                payload.jabatan = document.getElementById('regJabatan').value;
-                payload.divisi = document.getElementById('regDivisi').value;
-            } else {
-                payload.tipe_anggota = document.getElementById('regTipeAnggota').value;
-                payload.jurusan_unit = document.getElementById('regJurusan').value.trim();
-                payload.alamat = document.getElementById('regAlamat').value.trim();
-            }
 
             try {
                 const response = await fetch("{{ route('register.post') }}", {

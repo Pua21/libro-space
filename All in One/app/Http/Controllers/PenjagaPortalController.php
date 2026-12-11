@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 use App\Http\Controllers\Concerns\LogsActivity;
 use App\Services\SirkulasiService;
@@ -275,11 +276,12 @@ class PenjagaPortalController extends Controller
                 $noAnggota = 'AGT-' . rand(1000, 9999);
             }
 
+            $generatedPassword = Str::random(12);
             $user = User::create([
                 'name' => $validated['name'],
                 'username' => $noAnggota,
                 'email' => $validated['email'],
-                'password' => Hash::make('Anggota2026!'),
+                'password' => Hash::make($generatedPassword),
                 'role' => 'anggota',
                 'avatar' => 'images/avatar-nabila.png',
                 'status' => $normalizedStatus,

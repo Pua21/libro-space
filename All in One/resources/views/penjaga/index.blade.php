@@ -166,18 +166,20 @@
                         data-status="{{ $penjaga['status'] }}"
                         data-avatar="{{ asset($penjaga['avatar']) }}">
                         <!-- Penjaga & Role -->
-                        <td class="py-4 pl-2 flex items-center gap-3">
-                            @include('partials.avatar', [
-                                'name' => $penjaga['nama'],
-                                'avatar' => $penjaga['avatar'] ?? null,
-                                'size' => 'w-10 h-10',
-                                'textSize' => 'text-xs'
-                            ])
-                            <div>
-                                <p class="font-bold text-[#1e293b] text-xs leading-snug penjaga-nama-text">{{ $penjaga['nama'] }}</p>
-                                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold text-[#554fed] bg-[#eef2ff] penjaga-role-text">
-                                    {{ $penjaga['role'] }}
-                                </span>
+                        <td class="py-4 pl-2">
+                            <div class="flex items-center gap-3">
+                                @include('partials.avatar', [
+                                    'name' => $penjaga['nama'],
+                                    'avatar' => $penjaga['avatar'] ?? null,
+                                    'size' => 'w-10 h-10',
+                                    'textSize' => 'text-xs'
+                                ])
+                                <div>
+                                    <p class="font-bold text-[#1e293b] text-xs leading-snug penjaga-nama-text">{{ $penjaga['nama'] }}</p>
+                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold text-[#554fed] bg-[#eef2ff] penjaga-role-text">
+                                        {{ $penjaga['role'] }}
+                                    </span>
+                                </div>
                             </div>
                         </td>
 

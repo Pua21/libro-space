@@ -24,7 +24,11 @@ window.LibroDemo = (() => {
     const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character]);
-    const icon = (name) => '<span class="symbol" aria-hidden="true">' + esc(name) + '</span>';
+    const svgIcons = {
+        logout: '<svg class="symbol-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+        lock: '<svg class="symbol-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    };
+    const icon = (name) => svgIcons[name] || ('<span class="symbol" aria-hidden="true">' + esc(name) + '</span>');
     const money = (amount) => rupiah.format(amount);
     const formatDate = (value, full = false) => value ? (full ? longDate : shortDate).format(date(value)) : '—';
     const person = (state, id) => state.members.find((member) => member.id === id);
@@ -84,7 +88,7 @@ window.LibroDemo = (() => {
             ],
             reservations: [],
             reminders: [],
-            staff: { name: 'Petugas Demo', unit: 'Sirkulasi & Layanan', email: 'petugas.demo@example.test', phone: '0215550123', nip: 'PTG-DEMO-001' },
+            staff: { name: 'Penjaga Sirkulasi', unit: 'Sirkulasi & Layanan', email: 'sirkulasi@librospace.id', phone: '0215550123', nip: 'PNJ-001' },
             sequences: { PJ: 9, DN: 1, NT: 2, RS: 0, BK: 7, AGT: 5 },
         };
     }
