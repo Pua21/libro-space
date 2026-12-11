@@ -74,7 +74,7 @@ class AnggotaController extends Controller
             'kontak' => 'required|string|max:20',
             'tipe_anggota' => 'nullable|in:mahasiswa,dosen,staf,umum',
             'alamat' => 'nullable|string|max:500',
-            'password' => 'nullable|string|min:4',
+            'password' => 'required|string|min:4',
         ]);
 
         DB::beginTransaction();
@@ -89,7 +89,7 @@ class AnggotaController extends Controller
                 'name' => $validated['nama'],
                 'username' => $username,
                 'email' => $validated['email'],
-                'password' => Hash::make($validated['password'] ?? 'Anggota2026!'),
+                'password' => Hash::make($validated['password']),
                 'role' => 'anggota',
                 'avatar' => 'images/avatar-nabila.png',
                 'status' => 'aktif',

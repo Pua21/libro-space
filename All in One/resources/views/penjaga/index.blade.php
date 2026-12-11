@@ -282,6 +282,16 @@
                 <input type="email" id="addPenjagaEmail" placeholder="nama@perpustakaan.go.id" required 
                        class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
             </div>
+            <div>
+                <label class="block font-semibold text-[#1e293b] mb-1.5">Password Akun</label>
+                <div class="relative">
+                    <input type="password" id="addPenjagaPassword" minlength="4" placeholder="Minimal 4 karakter..." required 
+                           class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+                    <button type="button" onclick="const i = document.getElementById('addPenjagaPassword'); i.type = i.type === 'password' ? 'text' : 'password'; this.querySelector('i').classList.toggle('bi-eye'); this.querySelector('i').classList.toggle('bi-eye-slash');" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                        <i class="bi bi-eye text-sm"></i>
+                    </button>
+                </div>
+            </div>
             <div class="pt-4 flex items-center justify-end gap-3 border-t border-gray-100 mt-6">
                 <button type="button" onclick="document.getElementById('addPenjagaModal').classList.add('hidden')" class="px-5 py-2.5 rounded-full border border-gray-200 text-gray-600 font-semibold hover:bg-gray-50 transition-colors">
                     Batal
@@ -435,7 +445,7 @@
         const username = document.getElementById('addPenjagaUsername').value;
         const role = document.getElementById('addPenjagaRole').value;
         const email = document.getElementById('addPenjagaEmail').value;
-        const password = document.getElementById('addPenjagaPassword')?.value || 'Penjaga2026!';
+        const password = document.getElementById('addPenjagaPassword').value;
 
         try {
             const res = await window.apiRequest('/data-penjaga', 'POST', {

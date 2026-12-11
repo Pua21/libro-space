@@ -354,6 +354,16 @@
                            class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
                 </div>
             </div>
+            <div>
+                <label class="block font-semibold text-[#1e293b] mb-1.5">Password Akun</label>
+                <div class="relative">
+                    <input type="password" id="addAnggotaPassword" minlength="4" placeholder="Minimal 4 karakter..." required 
+                           class="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3.5 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-[#554fed]/20">
+                    <button type="button" onclick="const i = document.getElementById('addAnggotaPassword'); i.type = i.type === 'password' ? 'text' : 'password'; this.querySelector('i').classList.toggle('bi-eye'); this.querySelector('i').classList.toggle('bi-eye-slash');" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                        <i class="bi bi-eye text-sm"></i>
+                    </button>
+                </div>
+            </div>
             <div class="pt-4 flex items-center justify-end gap-3 border-t border-gray-100 mt-6">
                 <button type="button" onclick="document.getElementById('addAnggotaModal').classList.add('hidden')" class="px-5 py-2.5 rounded-full border border-gray-200 text-gray-600 font-semibold hover:bg-gray-50 transition-colors">
                     Batal
@@ -484,10 +494,11 @@
         const jurusan = document.getElementById('addAnggotaJurusan').value;
         const email = document.getElementById('addAnggotaEmail').value;
         const kontak = document.getElementById('addAnggotaKontak').value;
+        const password = document.getElementById('addAnggotaPassword').value;
 
         try {
             const res = await window.apiRequest('/data-anggota', 'POST', {
-                nama, no_anggota, jurusan, email, kontak
+                nama, no_anggota, jurusan, email, kontak, password
             });
             document.getElementById('addAnggotaModal').classList.add('hidden');
             showToast(res.message || `Anggota "${nama}" berhasil didaftarkan!`);
