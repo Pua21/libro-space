@@ -13,6 +13,8 @@ let memberSearchQuery = '';
 let qrStream = null;
 let qrScanRaf = 0;
 let qrScannerActive = false;
+let qrMirror = true;
+let qrRotate180 = false;
 const draft = { member: '', books: [] };
 const filters = { buku: { query: '', value: '' }, anggota: { query: '', value: '' }, riwayat: { query: '', value: '' }, denda: { query: '', value: 'belum' }, pengembalian: { query: '', value: '' } };
 const conditions = { baik: 'Baik', rusak_ringan: 'Rusak ringan', rusak_berat: 'Rusak berat', hilang: 'Hilang' };
@@ -638,6 +640,8 @@ const actions = {
     menu: menuToggle,
     close: () => { stopQrScanner(); dialog.close(); },
     'open-qr-scanner': openQrScanner,
+    'toggle-qr-mirror': () => { qrMirror = !qrMirror; applyQrVideoTransform(); },
+    'toggle-qr-rotate': () => { qrRotate180 = !qrRotate180; applyQrVideoTransform(); },
     'edit-book': bookDialog,
     'edit-member': memberDialog,
     'loan-detail': (id) => loanReceipt(findLoan(id)),
@@ -801,6 +805,14 @@ function decodeQrFromFile(file) {
     img.src = URL.createObjectURL(file);
 }
 
+function applyQrVideoTransform() {
+    const video = document.getElementById('qr-video');
+    if (!video) return;
+    const sx = qrMirror ? -1 : 1;
+    const rot = qrRotate180 ? ' rotate(180deg)' : '';
+    video.style.transform = `scaleX(${sx})${rot}`;
+}
+
 async function openQrScanner() {
     stopQrScanner();
     openDialog('Scan QR Kartu Anggota', `
@@ -809,7 +821,13 @@ async function openQrScanner() {
                 <video id="qr-video" autoplay playsinline muted style="width:100%;max-height:280px;object-fit:cover;display:block;"></video>
                 <canvas id="qr-canvas" style="display:none;"></canvas>
             </div>
-            <p id="qr-scan-status" class="muted" style="margin:0;">Mengaktifkan kamera...</p>
+            <div class="flow" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <p id="qr-scan-status" class="muted" style="margin:0;">Mengaktifkan kamera...</p>
+                <div class="flow" style="gap:6px;">
+                    ${btn('Mirror', 'toggle-qr-mirror', '', 'compact outline', 'flip')}
+                    ${btn('Putar 180°', 'toggle-qr-rotate', '', 'compact outline', 'screen_rotation')}
+                </div>
+            </div>
             <label class="field">Atau pilih gambar QR dari perangkat (opsional)
                 <input type="file" id="qr-file-input" accept="image/*">
             </label>
@@ -817,6 +835,7 @@ async function openQrScanner() {
         </div>
     `);
 
+    applyQrVideoTransform();
     const video = document.getElementById('qr-video');
     const statusEl = document.getElementById('qr-scan-status');
 
