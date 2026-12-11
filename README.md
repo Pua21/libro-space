@@ -60,21 +60,6 @@
 
 ---
 
-## Struktur Repository & Aturan Branch
-
-- **`main`** — Branch rilis final / versi stabil siap presentasi atau produksi.
-- **`develop`** — Branch integrasi pengembangan aktif sebelum masuk ke `main`.
-- **`feature/*`** — Branch pembuatan fitur baru atau perbaikan yang masih dikerjakan (dibuat dari `develop`).
-- **`All in One/`** — Direktori aplikasi Laravel utama yang aktif.
-
-### Yang Tidak Boleh Di-upload ke GitHub (`.gitignore`)
-- File environment rahasia (`.env`, `.env.production`) yang berisi password database atau `APP_KEY`
-- Folder dependensi ter-generate (`vendor/`, `node_modules/`)
-- File log, cache lokal, dan folder sementara IDE (`storage/logs/*.log`, `agy-fast/`, `.vscode/`, `.idea/`)
-- Dump SQL produksi yang memuat data kredensial asli
-
----
-
 ## Cara Menjalankan Secara Lokal
 
 1. Masuk ke folder aplikasi utama:
