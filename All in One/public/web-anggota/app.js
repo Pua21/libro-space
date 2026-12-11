@@ -295,14 +295,48 @@ function profile() {
     </section>`;
 }
 
+function buildMemberQrDataUrl(memberCode) {
+    const text = String(memberCode || '').trim();
+    if (typeof window.qrcode === 'function' && text) {
+        try {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(text);
+            qr.make();
+            const count = qr.getModuleCount();
+            const quiet = 4;
+            const totalModules = count + quiet * 2;
+            const size = 320;
+            const cell = Math.floor(size / totalModules);
+            const canvasSize = cell * totalModules;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvasSize;
+            canvas.height = canvasSize;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvasSize, canvasSize);
+            ctx.fillStyle = '#0f172a';
+            for (let r = 0; r < count; r++) {
+                for (let c = 0; c < count; c++) {
+                    if (qr.isDark(r, c)) {
+                        ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+                    }
+                }
+            }
+            return canvas.toDataURL('image/png');
+        } catch (e) {}
+    }
+    return `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(text)}`;
+}
+
 function membership() {
     const member = currentMember();
-    return heading('Kartu Anggota Digital','Tunjukkan QR atau nomor anggota kepada penjaga.',link('Kembali ke profil','profil','compact','arrow_back')) +
+    const qrDataUrl = buildMemberQrDataUrl(member.id);
+    return heading('Kartu Anggota Digital','Tunjukkan QR unik ini atau nomor anggota kepada penjaga saat peminjaman.',link('Kembali ke profil','profil','compact','arrow_back')) +
         `<div class="stack" style="max-width:620px"><section class="member-id-card">
         <div class="spread"><div><strong>Libro Space</strong><p class="muted">Kartu anggota perpustakaan</p></div>${iconBox('local_library')}</div>
         <div class="flow"><div class="membership-meta"><h3>${esc(member.name)}</h3><p class="mono">${esc(member.id)}</p><p class="muted" style="margin-top:9px">Berlaku hingga ${formatDate(member.expiresOn)}</p></div>
-        <img src="/assets/kartu-anggota.png" alt="QR nomor anggota ${esc(member.id)}"></div></section>
-        <div class="flow non-print"><a class="button primary" download="QR-${esc(member.id)}.png" href="/assets/kartu-anggota.png">${icon('download')} Unduh QR</a>
+        <img id="member-qr-img" src="${qrDataUrl}" alt="QR unik nomor anggota ${esc(member.id)}" style="width:156px;height:156px;border-radius:12px;background:#ffffff;padding:6px;object-fit:contain;"></div></section>
+        <div class="flow non-print"><a id="member-qr-download" class="button primary" download="QR-${esc(member.id)}.png" href="${qrDataUrl}">${icon('download')} Unduh QR</a>
         ${button('Cetak kartu','print-card','','','print')}</div></div>`;
 }
 
