@@ -1,66 +1,54 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Libro Space — Sistem Informasi Perpustakaan Terpadu
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi manajemen perpustakaan berbasis **Laravel 9** dengan 3 peran pengguna (**Admin**, **Penjaga**, dan **Anggota**) yang saling terintegrasi ke satu database MySQL.
 
-## About Laravel
+## Struktur Repository
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **`All in One/`** — Aplikasi Laravel utama yang aktif (seluruh controller, model, migrasi, seeder, portal Admin, Portal Penjaga, Portal Anggota, dan PHPUnit test).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur Utama
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. **Administrator (`/dashboard`)**
+   - Ringkasan statistik real-time & grafik sirkulasi bulanan
+   - Manajemen Data Buku, Data Master (Kategori, Pengarang, Penerbit, Rak), Data Anggota, dan Data Penjaga
+   - Manajemen Peminjaman, Pengembalian & Pembayaran Denda
+   - Pengaturan Sistem (lama pinjam, batas buku, batas perpanjangan, *grace period*, tarif denda)
+   - Laporan Multi-Tab & Log Aktivitas Keamanan
 
-## Learning Laravel
+2. **Penjaga Sirkulasi (`/penjaga`)**
+   - Pencarian cepat katalog & anggota (termasuk **Scan QR Kartu Anggota**)
+   - Layanan Peminjaman, Perpanjangan, Pengembalian (Baik / Rusak Ringan / Rusak Berat / Hilang), dan Pelunasan Denda
+   - Laporan harian & ekspor CSV
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+3. **Anggota Pemustaka (`/anggota-portal`)**
+   - Beranda, Katalog OPAC, Detail Buku, dan ketersediaan stok real-time
+   - Pinjaman Aktif, Riwayat Peminjaman, Denda, dan Perpanjangan Mandiri (dengan proteksi IDOR & batas perpanjangan)
+   - Notifikasi jatuh tempo/keterlambatan/denda, Profil, Ubah Kata Sandi, serta Kartu Anggota Digital
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+## Cara Menjalankan Secara Lokal
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Masuk ke folder aplikasi:
+   ```bash
+   cd "All in One"
+   ```
+2. Salin `.env.example` menjadi `.env`, lalu sesuaikan konfigurasi database MySQL (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`).
+3. Install dependensi & generate application key:
+   ```bash
+   composer install
+   php artisan key:generate
+   ```
+4. Jalankan migrasi & seeder database:
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
+5. Jalankan server lokal:
+   ```bash
+   php artisan serve
+   ```
+   Akses aplikasi di `http://127.0.0.1:8000`.
 
-## Laravel Sponsors
+## Pengujian Otomatis
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan test
+```
